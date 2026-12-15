@@ -1,0 +1,380 @@
+/* Admin Mode Overrides */
+.admin-mode .scrapbook-card {
+  backdrop-filter: none !important;
+  background: white !important;
+  border: 1px solid #fbb6c4 !important;
+  box-shadow: none !important;
+}
+.admin-mode .bg-white\/90 {
+  background-color: white !important;
+  backdrop-filter: none !important;
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Quicksand:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Nunito", sans-serif;
+
+  --color-primary: #f7a0b8;
+  --color-softPink: #fbb6c4;
+  --color-cream: #fae9d7;
+  --color-base: #faf5ec;
+  --color-secondary: #fbb6c4;
+  --color-bg-main: #faf5ec;
+  --color-bg-soft: #fae9d7;
+  --color-text-dark: #5a3a42;
+  --color-text-primary: #5a3a42;
+  --color-text-secondary: rgba(90, 58, 66, 0.65);
+  --color-text-placeholder: rgba(90, 58, 66, 0.45);
+  --color-white: #ffffff;
+  --color-card: rgba(255,255,255,0.7);
+  --color-popover: rgba(255,255,255,0.7);
+  --color-muted: #fae9d7;
+  --color-muted-foreground: rgba(90, 58, 66, 0.65);
+  
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  --shadow-soft: 0 8px 25px rgba(247,160,184,0.2);
+  --shadow-premium: 0 0 10px rgba(255,255,255,0.4), 0 0 20px rgba(247,160,184,0.2);
+
+  --animate-fade-in: fade-in 0.2s ease-out forwards;
+  --animate-scale-in: scale-in 0.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  --animate-wobble: wobble 0.2s ease-in-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes scale-in {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes wobble {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-1.5px, -1px); }
+    50% { transform: translate(1.5px, 1px); }
+    75% { transform: translate(-1px, 1.5px); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-5px); }
+    40%, 80% { transform: translateX(5px); }
+  }
+}
+
+@layer base {
+  :root {
+    --primary: #f7a0b8;
+    --secondary: #fbb6c4;
+    --bg-main: #faf5ec;
+    --bg-soft: #fae9d7;
+    --white: #ffffff;
+    --text-dark: #5a3a42;
+    --text-primary: #5a3a42;
+    --text-secondary: rgba(90, 58, 66, 0.65);
+    --text-placeholder: rgba(90, 58, 66, 0.45);
+    --primary-rgb: 247, 160, 184;
+
+    --background: var(--bg-main);
+    --foreground: var(--text-primary);
+    --card: rgba(255,255,255,0.7);
+    --card-foreground: var(--text-primary);
+    --popover: rgba(255,255,255,0.7);
+    --popover-foreground: var(--text-primary);
+    --primary-foreground: #FFFFFF;
+    --secondary-foreground: var(--text-primary);
+    --muted: var(--bg-soft);
+    --muted-foreground: var(--text-secondary);
+    --accent: var(--primary);
+    --accent-foreground: #FFFFFF;
+    --destructive: #F85A6E;
+    --destructive-foreground: #FFFFFF;
+    --border: rgba(90, 58, 66, 0.15);
+    --input: var(--bg-soft);
+    --ring: var(--primary);
+    --radius: 20px;
+  }
+
+  body {
+    @apply text-text-primary font-sans antialiased;
+    background: linear-gradient(135deg, var(--bg-main), var(--secondary));
+    background-attachment: fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+    line-height: 1.6;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading font-extrabold tracking-[0.5px];
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: -10%;
+    left: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(circle at 20% 30%, rgba(247,160,184,0.15), transparent 40%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    bottom: -10%;
+    right: -10%;
+    width: 60%;
+    height: 60%;
+    background: radial-gradient(circle at 80% 70%, rgba(251,182,196,0.12), transparent 50%);
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  input, textarea {
+    background: #ffffff !important;
+    color: var(--text-primary) !important;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--text-placeholder) !important;
+    opacity: 1 !important;
+  }
+}
+
+@utility text-main {
+  color: var(--text-primary);
+}
+
+@utility text-soft {
+  color: var(--text-secondary);
+}
+
+@utility scrapbook-card {
+  @apply bg-card rounded-[20px] shadow-soft p-8 transition-all duration-300;
+  backdrop-filter: blur(12px);
+  will-change: transform, opacity;
+}
+
+@utility pill-button {
+  @apply bg-primary text-white rounded-pill px-6 py-4 font-semibold transition-all duration-300 shadow-soft hover:bg-secondary hover:scale-[1.03] active:scale-[0.96] tracking-wide;
+  will-change: transform;
+}
+
+@utility option-btn {
+  @apply bg-white text-text-primary rounded-pill px-6 py-4 font-semibold transition-all duration-300 shadow-soft hover:bg-bg-soft active:scale-[0.96] tracking-wide;
+  will-change: transform;
+}
+
+@utility bg-premium-gradient {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  @apply text-white shadow-premium border-none;
+}
+
+@utility drop-shadow-kawaii {
+  filter: drop-shadow(0 10px 25px rgba(247, 160, 184, 0.4));
+}
+
+@utility text-gradient {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  @apply inline-block;
+}
+
+@utility stitched-input {
+  @apply rounded-[20px] bg-white border border-[rgba(90,58,66,0.15)] focus:border-primary focus:ring-primary/10 transition-all duration-200;
+  color: var(--text-primary) !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+}
+
+@utility icon-action {
+  @apply text-muted-foreground hover:text-text-primary transition-colors;
+}
+
+@utility custom-scrollbar {
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    @apply bg-secondary rounded-full;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary;
+  }
+}
+
+.ending-active .builder-controls,
+.ending-active .fab-button,
+.ending-active .bottom-nav {
+  display: none !important;
+}
+
+.ending-active .main-app {
+  pointer-events: none;
+}
+
+.bg-animation-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  width: 100px;
+  height: 100px;
+  transform: scale(0);
+  opacity: 0.7;
+  will-change: transform, opacity;
+  animation: ripple-anim 0.5s ease-out forwards;
+  mix-blend-mode: screen;
+}
+
+@keyframes ripple-anim {
+  to {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse-error {
+  0%, 100% { outline: 2px solid transparent; }
+  50% { outline: 2px solid #ff6b81; }
+}
+
+.error-highlight {
+  animation: pulse-error 2s ease infinite;
+}
+
+/* Cute Glitch Effect */
+/* Minimal Glitch Effect */
+.glitch-lite {
+  animation: glitch-wobble 200ms ease-out both, shimmer 200ms linear forwards;
+  background-image: 
+    linear-gradient(135deg, #FFC0CB 0%, #FFDAB9 100%),
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  background-size: 100% 100%, 200% 100%;
+  background-repeat: no-repeat;
+  background-position: center, -200% 0;
+  text-shadow:
+    1px 0 rgba(255, 120, 160, 0.6),
+   -1px 0 rgba(120, 160, 255, 0.6);
+}
+
+/* Theme-Agnostic Background Fallback */
+.theme-bg-fallback {
+  background: 
+    radial-gradient(circle at 10% 20%, var(--primary) 0%, transparent 40%),
+    radial-gradient(circle at 90% 80%, var(--primary) 0%, transparent 40%);
+  filter: blur(100px);
+  opacity: 0.08;
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+@keyframes shimmer {
+  to { background-position: center, 200% 0; }
+}
+
+@keyframes glitch-wobble {
+  0% { 
+    transform: translate(0, 0); 
+    text-shadow: none;
+    box-shadow: var(--shadow-premium);
+  }
+  25% { 
+    transform: translate(-2px, -1.5px); 
+    text-shadow: 2px 0 rgba(255, 80, 120, 0.6), -1px 0 rgba(80, 120, 255, 0.6);
+    box-shadow: 2px 0 rgba(255, 80, 120, 0.2), -1px 0 rgba(80, 120, 255, 0.2);
+  }
+  50% { 
+    transform: translate(2px, 1.5px); 
+    text-shadow: -2px 0 rgba(255, 80, 120, 0.6), 2px 0 rgba(80, 120, 255, 0.6);
+    box-shadow: -2px 0 rgba(255, 80, 120, 0.2), 2px 0 rgba(80, 120, 255, 0.2);
+  }
+  75% { 
+    transform: translate(-1px, 1px); 
+    text-shadow: 1px 0 rgba(255, 80, 120, 0.4), -1px 0 rgba(80, 120, 255, 0.4);
+  }
+  100% { 
+    transform: translate(0, 0); 
+    text-shadow: none;
+    box-shadow: var(--shadow-premium);
+  }
+}
+
+/* Sparkle Effect */
+.sparkle {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  background-color: var(--color-primary);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  animation: sparkle-fade 0.3s ease-out forwards;
+}
+
+@keyframes sparkle-fade {
+  0% { transform: scale(0) rotate(0deg); opacity: 1; }
+  100% { transform: scale(1.5) rotate(180deg); opacity: 0; }
+}
+
+/* Birthday Theme Animations (using existing palette tokens only) */
+@keyframes birthday-flame-flicker {
+  0%, 100% { transform: scaleY(1) scaleX(1) translateY(0); opacity: 0.95; }
+  50% { transform: scaleY(1.08) scaleX(0.95) translateY(-0.8px); opacity: 1; }
+}
+
+.birthday-flame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: birthday-flame-flicker 1.8s ease-in-out infinite;
+}
+
+@keyframes birthday-drift-slow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(8px, -14px, 0); }
+}
+
+@keyframes birthday-drift-alt {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-10px, -12px, 0); }
+}
+
+.birthday-drift-slow {
+  animation: birthday-drift-slow 12s ease-in-out infinite;
+  will-change: transform;
+}
+
+.birthday-drift-alt {
+  animation: birthday-drift-alt 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .birthday-flame,
+  .birthday-drift-slow,
+  .birthday-drift-alt {
+    animation: none !important;
+  }
+}
+
