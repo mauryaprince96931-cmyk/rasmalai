@@ -93,6 +93,13 @@ import { useAppContext, AppMode } from './store/AppContext';
 import { BuilderTopPanel } from './components/Builder/BuilderTopPanel';
 import { getErrors } from '@/lib/validation';
 import { ValidationError, User, Statement, Ending, Option, EntryMessage } from './types';
+import pkg from '../package.json';
+
+const VersionTag = () => (
+  <span className="fixed bottom-2.5 right-3.5 pointer-events-none select-none text-[10px] font-bold tracking-wider text-text-secondary/50 z-40">
+    v{pkg.version}
+  </span>
+);
 
 // --- Components ---
 
@@ -1322,6 +1329,7 @@ export default function App() {
       <div className="min-h-screen flex flex-col items-center justify-center bg-background text-text-dark relative overflow-hidden">
         <FloatingElements isBuilder={false} />
         <LoginScreen onUserLogin={handleUserLogin} />
+        <VersionTag />
       </div>
     );
   }
@@ -1337,6 +1345,7 @@ export default function App() {
         <ScrollArea className="flex-grow">
           <AdminPanel users={users} onCreateUser={handleCreateUser} onEnterBuilder={handleEnterBuilder} onDeleteUser={handleDeleteUser} />
         </ScrollArea>
+        <VersionTag />
       </div>
     );
   }
@@ -2114,6 +2123,7 @@ export default function App() {
       <footer className="fixed bottom-4 left-0 right-0 pointer-events-none flex justify-center opacity-40 text-[10px] font-bold uppercase tracking-widest z-0">
         Made with 💖 for cuties
       </footer>
+      <VersionTag />
       </div>
   );
 }
