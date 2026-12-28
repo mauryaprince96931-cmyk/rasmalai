@@ -157,6 +157,15 @@ const SortableItem = ({ id, children }: SortableItemProps) => {
 
 // --- Constants ---
 
+const BLAST_OFFSETS = [
+  { x: -38, y: -32 },
+  { x: 42, y: -28 },
+  { x: -24, y: 36 },
+  { x: 34, y: 30 },
+  { x: -46, y: 6 },
+  { x: 18, y: -44 },
+] as const;
+
 const LOADING_MESSAGES = [
   "Wait a bit, Miss Cutie 💖",
   "Picking flowers just for you 🌸",
@@ -1256,7 +1265,7 @@ export default function App() {
     return (
       <div 
         className={cn(
-          "min-h-screen flex flex-col items-center justify-center relative overflow-hidden transition-all duration-300 ease-in-out",
+          "min-h-screen flex flex-col items-center justify-center relative overflow-hidden transition-[opacity,transform] duration-300 ease-out",
           (isExitingLoading && dataLoaded) ? "opacity-0 scale-95" : "opacity-100 scale-100"
         )}
       >
@@ -1754,15 +1763,15 @@ export default function App() {
                               >
                                 {isBlasting && (
                                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">
-                                    {[...Array(6)].map((_, i) => (
+                                    {BLAST_OFFSETS.map((offset, i) => (
                                       <motion.span
                                         key={i}
                                         initial={{ opacity: 1, scale: 0, x: 0, y: 0 }}
                                         animate={{ 
                                           opacity: 0, 
                                           scale: 1.5, 
-                                          x: (Math.random() - 0.5) * 100, 
-                                          y: (Math.random() - 0.5) * 100 
+                                          x: offset.x, 
+                                          y: offset.y 
                                         }}
                                         transition={{ duration: 0.8, ease: "easeOut" }}
                                         className="text-2xl"

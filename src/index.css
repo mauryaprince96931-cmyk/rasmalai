@@ -108,10 +108,22 @@
     --radius: 20px;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   body {
     @apply text-text-primary font-sans antialiased;
     background: linear-gradient(135deg, var(--bg-main) 0%, #fceef1 52%, var(--secondary) 100%);
-    background-attachment: fixed;
     min-height: 100vh;
     overflow-x: clip;
     position: relative;
@@ -193,16 +205,16 @@
 }
 
 @utility scrapbook-card {
-  @apply bg-card rounded-[24px] shadow-soft p-6 md:p-8 border border-white/60 transition-all duration-300;
+  @apply bg-card rounded-[24px] shadow-soft p-6 md:p-8 border border-white/60 transition-[transform,box-shadow,background-color] duration-300 ease-out;
   backdrop-filter: blur(12px);
 }
 
 @utility pill-button {
-  @apply bg-primary text-white rounded-pill px-6 py-3.5 font-semibold transition-all duration-200 shadow-soft hover:brightness-105 hover:scale-[1.02] active:scale-[0.97] tracking-wide;
+  @apply bg-primary text-white rounded-pill px-6 py-3.5 font-semibold transition-[transform,box-shadow,filter,background-color] duration-200 ease-out shadow-soft hover:brightness-105 hover:scale-[1.02] active:scale-[0.97] tracking-wide;
 }
 
 @utility option-btn {
-  @apply bg-white text-text-primary rounded-pill px-6 py-4 font-semibold transition-all duration-200 shadow-soft hover:bg-bg-soft active:scale-[0.97] tracking-wide;
+  @apply bg-white text-text-primary rounded-pill px-6 py-4 font-semibold transition-[transform,box-shadow,background-color] duration-200 ease-out shadow-soft hover:bg-bg-soft active:scale-[0.97] tracking-wide;
 }
 
 @utility bg-premium-gradient {
@@ -223,7 +235,7 @@
 }
 
 @utility stitched-input {
-  @apply rounded-[20px] bg-white border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200;
+  @apply rounded-[20px] bg-white border border-border focus:border-primary focus:ring-2 focus:ring-primary/20 transition-[border-color,box-shadow] duration-200 ease-out;
   color: var(--text-primary);
   box-shadow: 0 2px 6px rgba(90, 58, 66, 0.04);
 }
@@ -233,6 +245,7 @@
 }
 
 @utility custom-scrollbar {
+  overscroll-behavior: contain;
   &::-webkit-scrollbar {
     width: 6px;
   }
