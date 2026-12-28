@@ -63,7 +63,7 @@ import { LoginScreen, AdminPanel } from './components/Auth';
 import { Button } from '@/components/ui/button';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { fetchUserData, createUserData, deleteUserData, saveUserDataDebounced, fetchAllUsers } from '@/lib/db';
+import { fetchUserData, createUserData, deleteUserData, saveUserDataDebounced, cancelPendingSave, fetchAllUsers } from '@/lib/db';
 import { doc, onSnapshot, getDocFromServer } from 'firebase/firestore';
 import { loadSoundPreference, setSoundEnabled, playSound, initAudio } from './lib/sound';
 
@@ -145,14 +145,6 @@ const SortableItem = ({ id, children }: SortableItemProps) => {
 };
 
 // --- Constants ---
-const WRONG_MESSAGES = [
-  "Hehe wrong choice 😝💞",
-  "Not this one silly! 💕",
-  "Almost there… try again 🌸",
-  "Naughty choice 😤💖 try again!",
-  "Oops! My heart says no 😳💓",
-  "Try again baby 💕 you got this!"
-];
 
 const LOADING_MESSAGES = [
   "Wait a bit, Miss Cutie 💖",
@@ -161,39 +153,6 @@ const LOADING_MESSAGES = [
   "Pretty things take time ✨",
   "A cutie is waiting… how sweet 💕"
 ];
-
-// --- Loading Component ---
-const LoadingMessage = () => {
-  const [index, setIndex] = useState(() => Math.floor(Math.random() * LOADING_MESSAGES.length));
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setIndex(prev => {
-        let next;
-        do {
-          next = Math.floor(Math.random() * LOADING_MESSAGES.length);
-        } while (next === prev);
-        return next;
-      });
-    }, 2500);
-    return () => clearInterval(interval);
-  }, []);
-
-  return (
-    <AnimatePresence mode="wait">
-      <motion.h2 
-        key={index}
-        initial={{ opacity: 0, y: 5 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -5 }}
-        transition={{ duration: 0.3 }}
-        className="text-2xl font-heading font-bold text-text-dark tracking-[1px] text-[#A67C85]"
-      >
-        {LOADING_MESSAGES[index]}
-      </motion.h2>
-    </AnimatePresence>
-  );
-};
 
 const DEFAULT_STATEMENTS: Statement[] = [
   {
@@ -257,14 +216,33 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
     });
   }, [statements]);
 
-  const handleDrag = (id: string, delta: { x: number, y: number }) => {
+  const activeNodeDrag = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
+
+  const handleNodePointerDown = (e: React.PointerEvent, id: string) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    e.stopPropagation();
+    const pos = positions[id] || { x: 0, y: 0 };
+    activeNodeDrag.current = { id, startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+
+  const handleNodePointerMove = (e: React.PointerEvent) => {
+    const drag = activeNodeDrag.current;
+    if (!drag) return;
+    e.stopPropagation();
+    const dx = (e.clientX - drag.startX) / transform.scale;
+    const dy = (e.clientY - drag.startY) / transform.scale;
     setPositions(prev => ({
       ...prev,
-      [id]: { 
-        x: (prev[id]?.x || 0) + delta.x / transform.scale, 
-        y: (prev[id]?.y || 0) + delta.y / transform.scale 
-      }
+      [drag.id]: { x: drag.origX + dx, y: drag.origY + dy }
     }));
+  };
+
+  const handleNodePointerUp = (e: React.PointerEvent) => {
+    if (activeNodeDrag.current) {
+      e.stopPropagation();
+      activeNodeDrag.current = null;
+    }
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
@@ -496,10 +474,10 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
                     damping: 30,
                     opacity: { duration: 0.2 }
                   }}
-                  drag
-                  dragMomentum={false}
-                  dragElastic={0.1}
-                  onDragEnd={(_, info) => handleDrag(s.id, info.offset)}
+                  onPointerDown={(e) => handleNodePointerDown(e, s.id)}
+                  onPointerMove={handleNodePointerMove}
+                  onPointerUp={handleNodePointerUp}
+                  onPointerCancel={handleNodePointerUp}
                   style={{ 
                     position: 'absolute',
                     top: 0,
@@ -733,24 +711,21 @@ export default function App() {
       ...prev, 
       [optionId]: { x: newX, y: newY } 
     }));
-    // Skip pop sound for special intro/ending
-    const statement = statements.find(s => s.options.some(o => o.id === optionId));
-    // Check if statement text has 'intro' or 'ending' case insensitively
-    const isSpecialStatement = statement && 
-      (statement.text.toLowerCase().includes('intro') || 
-       statement.text.toLowerCase().includes('ending'));
-    
-    if (!isSpecialStatement) {
-      playSoundWithMode('pop');
-    }
+    playSoundWithMode('pop');
     setNullModeScales(prev => ({ ...prev, [optionId]: 0.85 }));
     setTimeout(() => {
       setNullModeScales(prev => ({ ...prev, [optionId]: 1 }));
     }, 150);
   };
 
-  const isDeletingRef = useRef(false);
   const hasUserEdited = useRef(false);
+  const modeRef = useRef(mode);
+  const isAdminRef = useRef(isAdmin);
+
+  useEffect(() => {
+    modeRef.current = mode;
+    isAdminRef.current = isAdmin;
+  }, [mode, isAdmin]);
 
   // Persistence Sync
   useEffect(() => {
@@ -765,24 +740,22 @@ export default function App() {
       endingAnimation
     };
 
-    console.log("Saving payload:", payload);
+    saveUserDataDebounced(currentUser.id, payload, setSaveStatus);
 
-    saveUserDataDebounced(currentUser.id, payload);
-
-  }, [statements, endings, entryMessage, ending, currentUser, mode]);
+  }, [statements, endings, entryMessage, ending, endingAnimation, currentUser, mode]);
 
   // Auth state listener
   useEffect(() => {
-    
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
         setIsAdmin(true);
         const userData = await fetchUserData(firebaseUser.uid);
-        if (userData && mode === 'login') {
+        if (userData && modeRef.current === 'login') {
           setCurrentUser(userData);
           setMode('admin');
         }
-      } else if (mode !== 'login' && isAdmin) {
+      } else if (modeRef.current !== 'login' && isAdminRef.current) {
+        cancelPendingSave();
         setIsAdmin(false);
         setCurrentUser(null);
         setMode('login');
@@ -806,10 +779,10 @@ export default function App() {
 
     const unsub = onSnapshot(userRef, (docSnap) => {
       if (!docSnap.exists()) return;
+      // Do not overwrite in-progress local edits while debounced save is pending
+      if (modeRef.current === 'builder' && hasUserEdited.current) return;
 
       const data = docSnap.data();
-
-      console.log("Loaded:", data);
 
       setStatements(data.data?.statements ?? []);
       setEndings(data.data?.endings ?? []);
@@ -899,6 +872,8 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    cancelPendingSave(currentUser?.id);
+    setSaveStatus('');
     if (isAdmin) {
       if (mode === 'admin') {
         auth.signOut().catch(console.error);
@@ -990,7 +965,7 @@ export default function App() {
 
   const [highlightedErrorId, setHighlightedErrorId] = useState<string | null>(null);
 
-  const validationErrors = useMemo(() => getErrors(statements ?? []), [statements]);
+  const validationErrors = useMemo(() => getErrors(statements ?? [], endings ?? []), [statements, endings]);
 
   useEffect(() => {
     if (highlightedErrorId) {
@@ -1040,7 +1015,18 @@ export default function App() {
 
   const deleteStatement = (id: string) => {
     hasUserEdited.current = true;
-    const updated = (statements ?? []).filter(s => s.id !== id);
+    const updated = (statements ?? [])
+      .filter(s => s.id !== id)
+      .map(s => ({
+        ...s,
+        options: s.options.map(opt => ({
+          ...opt,
+          nextId: opt.nextId === id ? null : opt.nextId,
+          camoOption: opt.camoOption
+            ? { ...opt.camoOption, nextId: opt.camoOption.nextId === id ? null : opt.camoOption.nextId }
+            : opt.camoOption
+        }))
+      }));
     setStatements(updated);
   };
 
@@ -1153,7 +1139,14 @@ export default function App() {
   };
 
   const exportConfig = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(statements));
+    const fullConfig = {
+      statements: statements ?? [],
+      endings: endings ?? [],
+      entryMessage: entryMessage ?? { title: '', subtitle: '' },
+      fallbackEnding: ending,
+      endingAnimation
+    };
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fullConfig, null, 2));
     const downloadAnchorNode = document.createElement('a');
     downloadAnchorNode.setAttribute("href", dataStr);
     downloadAnchorNode.setAttribute("download", "cute_config.json");
@@ -1179,11 +1172,19 @@ export default function App() {
     reader.onload = (event) => {
       try {
         const json = JSON.parse(event.target?.result as string);
-        if (!Array.isArray(json) || !json.every(isValidStatement)) {
+        if (Array.isArray(json) && json.every(isValidStatement)) {
+          hasUserEdited.current = true;
+          setStatements(json);
+        } else if (json && typeof json === 'object' && Array.isArray(json.statements) && json.statements.every(isValidStatement)) {
+          hasUserEdited.current = true;
+          setStatements(json.statements);
+          if (Array.isArray(json.endings)) setEndings(json.endings);
+          if (json.entryMessage && typeof json.entryMessage.title === 'string') setEntryMessage(json.entryMessage);
+          if (json.fallbackEnding && typeof json.fallbackEnding.title === 'string') setEnding(json.fallbackEnding);
+          if (json.endingAnimation && typeof json.endingAnimation.enabled === 'boolean') setEndingAnimation(json.endingAnimation);
+        } else {
           throw new Error('Invalid format');
         }
-        hasUserEdited.current = true;
-        setStatements(json);
       } catch (err) {
         setErrorMessage('Invalid configuration file.');
         setShowErrorDialog(true);
@@ -1282,17 +1283,7 @@ export default function App() {
     }
 
     createRipple(e.clientX, e.clientY);
-
-    // Skip click sound for special intro/ending
-    const statement = statements?.find(s => s.options.some(o => o.id === option.id));
-    // Check if statement text has 'intro' or 'ending' case insensitively
-    const isSpecialStatement = statement && 
-      (statement.text.toLowerCase().includes('intro') || 
-       statement.text.toLowerCase().includes('ending'));
-    
-    if (!isSpecialStatement) {
-      playSoundWithMode('click');
-    }
+    playSoundWithMode('click');
 
   const triggerEndingFlow = (targetEnding: { title: string; subtitle: string }) => {
     setCurrentEndingDisplay(targetEnding);
@@ -1306,13 +1297,7 @@ export default function App() {
 
     if (activeOption.endingId) {
       const foundEnding = (endings ?? []).find(e => e.id === activeOption.endingId);
-
-      if (!foundEnding) {
-        console.error("Ending missing:", activeOption.endingId);
-        return;
-      }
-
-      triggerEndingFlow(foundEnding);
+      triggerEndingFlow(foundEnding ?? ending);
       return;
     }
 
@@ -1483,7 +1468,7 @@ export default function App() {
   }
 
   return (
-    <div className={cn("min-h-screen relative overflow-x-hidden bg-background", mode === 'builder' && "admin-mode")}>
+    <div className={cn("min-h-screen relative overflow-x-clip bg-background", mode === 'builder' && "admin-mode")}>
       <div className="bg-animation-layer fixed inset-0 pointer-events-none" id="bg-animation-layer" />
       <div className="relative z-10 p-4 md:p-8 pb-24 flex flex-col items-center">
         <FloatingElements isBuilder={mode === 'builder'} />
@@ -1501,7 +1486,7 @@ export default function App() {
                 variant="ghost" 
                 size="icon" 
                 onClick={() => {
-                  if (mode === 'builder') setMode('test');
+                  if (mode === 'builder') startViewer();
                   else if (isAdmin) setMode('builder');
                 }}
                 className={cn(
@@ -1927,17 +1912,17 @@ export default function App() {
                             return (
                               <motion.div
                                 key={opt.id}
-                                onMouseEnter={opt.nullModeEnabled && !opt.isCorrect ? () => handleNullModeMove(opt.id) : undefined}
-                                onTouchStart={opt.nullModeEnabled && !opt.isCorrect ? () => handleNullModeMove(opt.id) : undefined}
+                                onMouseEnter={displayedOpt.nullModeEnabled && !displayedOpt.isCorrect ? () => handleNullModeMove(opt.id) : undefined}
+                                onTouchStart={displayedOpt.nullModeEnabled && !displayedOpt.isCorrect ? () => handleNullModeMove(opt.id) : undefined}
                                 animate={{ 
-                                  x: opt.nullModeEnabled ? pos.x : 0, 
-                                  y: opt.nullModeEnabled ? pos.y : 0,
+                                  x: displayedOpt.nullModeEnabled ? pos.x : 0, 
+                                  y: displayedOpt.nullModeEnabled ? pos.y : 0,
                                   scale: isBlasting ? [1, 1.2, 0] : (nullModeScales[opt.id] || 1),
                                   opacity: isBlasting ? [1, 1, 0] : 1
                                 }}
                                 transition={{
-                                  x: opt.nullModeEnabled ? { type: "spring", damping: 8, stiffness: 120 } : { duration: 0 },
-                                  y: opt.nullModeEnabled ? { type: "spring", damping: 8, stiffness: 120 } : { duration: 0 },
+                                  x: displayedOpt.nullModeEnabled ? { type: "spring", damping: 8, stiffness: 120 } : { duration: 0 },
+                                  y: displayedOpt.nullModeEnabled ? { type: "spring", damping: 8, stiffness: 120 } : { duration: 0 },
                                   scale: isBlasting ? { duration: 0.8, ease: "easeOut" } : { type: "spring", damping: 10, stiffness: 200 },
                                   opacity: { duration: 0.8, ease: "easeOut" }
                                 }}

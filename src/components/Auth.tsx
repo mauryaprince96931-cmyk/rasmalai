@@ -94,7 +94,13 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
             </motion.div>
         )}
 
-        <div className="space-y-4">
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleLogin();
+          }}
+        >
           {isAdminMode ? (
             <>
               <Input placeholder="Admin Email" value={email} onChange={e => setEmail(e.target.value)} className="rounded-2xl h-12" />
@@ -107,15 +113,16 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
             </>
           )}
           
-          <Button 
-            className="w-full bg-premium-gradient rounded-2xl h-12 font-bold text-lg shadow-premium" 
-            onClick={handleLogin}
+          <Button
+            type="submit"
+            className="w-full bg-premium-gradient rounded-2xl h-12 font-bold text-lg shadow-premium"
             disabled={isLoading}
           >
             {isLoading ? 'Connecting... ✨' : (isAdminMode ? 'Admin Login 🎀' : 'Login 💖')}
           </Button>
 
-          <button 
+          <button
+            type="button"
             className="w-full text-center text-primary/60 text-sm font-bold hover:text-primary transition-colors pt-2"
             onClick={() => {
               setIsAdminMode(!isAdminMode);
@@ -124,7 +131,7 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
           >
             {isAdminMode ? 'Back to User Login' : "Are you the creator? Admin Login"}
           </button>
-        </div>
+        </form>
       </div>
     </div>
   );
@@ -136,24 +143,7 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
-
-  const [userToManage, setUserToManage] = useState<User | null>(null);
-  const [managePass, setManagePass] = useState('');
-  const [manageError, setManageError] = useState('');
-
   const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
-
-  const handleConfirmManage = () => {
-    if (!userToManage) return;
-    if (managePass === userToManage.passcode) {
-      onEnterBuilder(userToManage);
-      setUserToManage(null);
-      setManagePass('');
-      setManageError('');
-    } else {
-      setManageError("Incorrect passcode! 🔒");
-    }
-  };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,66 +197,6 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-4xl mx-auto">
-      {/* Manage Confirmation Modal */}
-      <AnimatePresence>
-        {userToManage && (
-          <div className="fixed inset-0 z-[6000] w-screen h-screen">
-            <motion.div 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
-              exit={{ opacity: 0 }} 
-              onClick={() => setUserToManage(null)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            />
-            <div className="relative w-full h-full flex items-center justify-center overflow-y-auto p-4">
-              <motion.div 
-                initial={{ scale: 0.9, opacity: 0, y: 20 }}
-                animate={{ scale: 1, opacity: 1, y: 0 }}
-                exit={{ scale: 0.9, opacity: 0, y: 20 }}
-                className="relative bg-white p-8 rounded-[32px] shadow-premium max-w-sm w-full space-y-6 border border-white/50"
-              >
-              <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto">
-                <Key className="w-8 h-8 text-primary" />
-              </div>
-              
-              <div className="space-y-1 text-center">
-                <h3 className="text-2xl font-heading font-extrabold text-primary">Enter "{userToManage.name}" Passcode</h3>
-                <p className="text-muted-foreground text-sm">Please verify the user's passcode to continue.</p>
-              </div>
-
-              <Input 
-                type="password"
-                placeholder="Passcode"
-                value={managePass}
-                onChange={e => setManagePass(e.target.value)}
-                className="rounded-full h-12 text-center"
-              />
-
-              {manageError && (
-                <p className="text-accent text-xs font-bold text-center">{manageError}</p>
-              )}
-
-              <div className="flex gap-3">
-                <Button 
-                  variant="outline" 
-                  onClick={() => { setUserToManage(null); setManagePass(''); setManageError(''); }}
-                  className="flex-1 rounded-full h-12 font-bold"
-                >
-                  Cancel
-                </Button>
-                <Button 
-                  onClick={handleConfirmManage}
-                  className="flex-1 rounded-full h-12 font-bold bg-premium-gradient"
-                >
-                  Enter 🌸
-                </Button>
-              </div>
-            </motion.div>
-          </div>
-        </div>
-        )}
-      </AnimatePresence>
-
       {/* Delete Confirmation Modal */}
       <AnimatePresence>
         {userToDelete && (
@@ -414,10 +344,10 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button 
-                    size="sm" 
+                  <Button
+                    size="sm"
                     variant="outline"
-                    onClick={() => setUserToManage(u)}
+                    onClick={() => onEnterBuilder(u)}
                     className="rounded-full font-bold text-xs h-9 hover:bg-primary/20"
                   >
                     Manage 🌸

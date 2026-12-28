@@ -13,31 +13,34 @@ service cloud.firestore {
 
     // Helpers
     function isSignedIn() { return request.auth != null; }
-    function isAdmin() { 
-      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
     }
-    
-    // 1. Users Collection
-    match /users/{userId} {
-      // Allow searching for a user by name and passcode (for old-style login)
-      // We restrict this by requiring both fields to be present in the query
-      allow list: if (isAdmin() || (isSignedIn() && resource.data.id == request.auth.uid));
-      
-      // Separate rule for finding user by name/pass (used before Auth)
-      // Since list is restrictive, we allow a specific check if the data matches
-      allow read: if (isAdmin() || (isSignedIn() && request.auth.uid == userId) || 
-                   (resource.data.name != null && resource.data.passcode != null));
 
-      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      
-      // Admins can delete users. 
-      // Users can create their own profile if it doesn't exist.
-      allow create: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
-      
+    // 1. Users Collection
+    // Note: Unauthenticated name+passcode lookup is intentionally blocked here to prevent
+    // leaking user records and passcodes. Migrate user login to Firebase Auth or a backend endpoint.
+    match /users/{userId} {
+      allow get: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.id == request.auth.uid);
+
+      // Users can only self-create a non-admin profile. Admins can create any profile.
+      allow create: if isAdmin()
+        || (isSignedIn()
+            && request.auth.uid == userId
+            && request.resource.data.role == 'user'
+            && request.resource.data.id == userId);
+
+      // Users can update their own profile, but cannot change role or id.
+      allow update: if isAdmin()
+        || (isSignedIn()
+            && request.auth.uid == userId
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.id == resource.data.id);
+
       allow delete: if isAdmin();
-      
-      // Users can update their own data, but not their role or ID
-      allow update: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
     }
   }
 }
