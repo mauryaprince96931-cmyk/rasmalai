@@ -10,7 +10,6 @@ import type { User } from '../types';
 import { auth } from '@/lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { findUserByNameAndPass } from '@/lib/db';
-import { BirthdayCakeIllustration } from './BirthdayDecorations';
 
 const getFriendlyError = (code: string) => {
   const domain = window.location.hostname;
@@ -76,9 +75,6 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
     <div className="flex flex-col items-center justify-center min-h-screen bg-secondary/10 p-4">
       <div className="bg-white p-8 rounded-3xl shadow-soft border border-secondary/20 max-w-sm w-full space-y-6">
         <div className="text-center space-y-2">
-            {!isAdminMode && (
-              <BirthdayCakeIllustration className="w-20 h-20 mx-auto -mt-2" />
-            )}
             <h1 className="text-3xl font-heading font-extrabold text-primary">{isAdminMode ? 'Admin Login' : 'Login'}</h1>
             <p className="text-muted-foreground text-sm font-medium">Welcome back, cupcake! 🧁</p>
         </div>

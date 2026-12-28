@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles } from 'lucide-react';
 import { BirthdayCakeIllustration, BirthdayGiftIllustration, BirthdayBalloonPair } from './BirthdayDecorations';
@@ -14,7 +14,7 @@ export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = ({
   active,
   onComplete,
 }) => {
-  const hasCompleted = React.useRef(false);
+  const hasCompleted = useRef(false);
 
   useEffect(() => {
     if (active) {

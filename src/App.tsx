@@ -2048,11 +2048,6 @@ export default function App() {
           hasUserEdited.current = true; 
           setEndings(e); 
         }} 
-        endingAnimation={endingAnimation}
-        setEndingAnimation={(anim) => {
-          hasUserEdited.current = true;
-          setEndingAnimation(anim);
-        }}
       />
 
       <EndingAnimationOverlay
