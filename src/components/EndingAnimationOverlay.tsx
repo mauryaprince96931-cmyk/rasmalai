@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles } from 'lucide-react';
-import { BirthdayCakeIllustration, BirthdayGiftIllustration, BirthdayBalloonPair } from './BirthdayDecorations';
 
 interface EndingAnimationOverlayProps {
   type: string;
@@ -16,12 +15,6 @@ const CONFETTI_PARTICLES = Array.from({ length: 36 }, (_, i) => {
   const dist = 140 + (i % 6) * 45;
   return { x: Math.cos(rad) * dist, y: Math.sin(rad) * dist, color: CONFETTI_COLORS[i % 4] };
 });
-
-const BALLOON_ITEMS = Array.from({ length: 7 }, (_, i) => ({
-  startX: (i - 3) * 75,
-  driftX: (i - 3) * 75 + Math.sin(i * 1.5) * 35,
-  delay: i * 0.04,
-}));
 
 const SPARKLE_PARTICLES = Array.from({ length: 24 }, (_, i) => {
   const rad = ((i / 24) * 360 * Math.PI) / 180;
@@ -92,27 +85,6 @@ export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = Rea
           </div>
         )}
 
-        {type === 'balloons' && (
-          <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-            {BALLOON_ITEMS.map((b, i) => (
-              <motion.div
-                key={i}
-                initial={{ y: 260, x: b.startX, opacity: 0, scale: 0.6 }}
-                animate={{
-                  y: [-180, -420],
-                  opacity: [0, 0.95, 0.95, 0],
-                  scale: [0.75, 1.1, 1],
-                  x: b.driftX,
-                }}
-                transition={{ duration: 1.0, ease: "easeOut", delay: b.delay }}
-                className="absolute flex flex-col items-center"
-              >
-                <BirthdayBalloonPair className="w-24 h-32" />
-              </motion.div>
-            ))}
-          </div>
-        )}
-
         {type === 'sparkles' && (
           <div className="relative w-full h-full flex items-center justify-center">
             {SPARKLE_PARTICLES.map((p, i) => (
@@ -157,29 +129,6 @@ export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = Rea
           </div>
         )}
 
-        {type === 'gift' && (
-          <div className="relative w-full h-full flex items-center justify-center">
-            <motion.div
-              initial={{ scale: 0.4, opacity: 0, rotate: -8 }}
-              animate={{ scale: [0.4, 1.15, 1], opacity: [0, 1, 1, 0], rotate: [0, 4, -4, 0] }}
-              transition={{ duration: 1.0, ease: "easeOut" }}
-            >
-              <BirthdayGiftIllustration className="w-48 h-48 drop-shadow-kawaii" />
-            </motion.div>
-          </div>
-        )}
-
-        {type === 'cake' && (
-          <div className="relative w-full h-full flex items-center justify-center">
-            <motion.div
-              initial={{ scale: 0.35, opacity: 0, y: 35 }}
-              animate={{ scale: [0.35, 1.1, 1], opacity: [0, 1, 1, 0], y: [35, 0, 0, -10] }}
-              transition={{ duration: 1.0, ease: "easeOut" }}
-            >
-              <BirthdayCakeIllustration className="w-52 h-52 drop-shadow-kawaii" />
-            </motion.div>
-          </div>
-        )}
       </AnimatePresence>
     </div>
   );

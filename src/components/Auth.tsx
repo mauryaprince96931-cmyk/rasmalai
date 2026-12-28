@@ -14,20 +14,20 @@ import { findUserByNameAndPass } from '@/lib/db';
 const getFriendlyError = (code: string) => {
   const domain = window.location.hostname;
   switch (code) {
-    case 'auth/invalid-email': return 'Invalid email address 💖';
-    case 'auth/user-not-found': return 'No account found with this email ✨';
-    case 'auth/wrong-password': return 'Incorrect passcode/password 🔒';
-    case 'auth/email-already-in-use': return 'Email already registered ✨';
-    case 'auth/weak-password': return 'Passcode is too weak 🧸';
-    case 'auth/invalid-credential': return 'Invalid credentials 💖';
-    case 'auth/operation-not-allowed': return 'Email login is not enabled in Firebase 🎀';
-    case 'auth/network-request-failed': 
-      return `Domain not authorized? 🌐 Add "${domain}" to Firebase Authorized Domains in Settings!`;
+    case 'auth/invalid-email': return 'Enter a valid email address.';
+    case 'auth/user-not-found': return 'No account found for that email.';
+    case 'auth/wrong-password': return 'Incorrect passcode or password.';
+    case 'auth/email-already-in-use': return 'That email is already registered.';
+    case 'auth/weak-password': return 'Passcode is too weak.';
+    case 'auth/invalid-credential': return 'Invalid credentials.';
+    case 'auth/operation-not-allowed': return 'Email sign-in is not enabled in Firebase.';
+    case 'auth/network-request-failed':
+      return `Network request failed. Check your connection or add "${domain}" to Firebase Authorized Domains.`;
     case 'unavailable':
-      return 'Database is offline 📶 check your internet or Firebase config.';
+      return 'Database is offline. Check your connection or Firebase configuration.';
     case 'permission-denied':
-      return 'Permission Denied 🔒 (Security Rules issue)';
-    default: return `Error (${code}): Something went wrong, try again! 🎀`;
+      return 'Permission denied by Firestore security rules.';
+    default: return `Sign-in failed (${code}). Try again.`;
   }
 };
 
@@ -46,14 +46,14 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
     try {
       if (isAdminMode) {
         if (!email || !adminPass) {
-          setError('Email and Admin Passcode required 🧸');
+          setError('Email and admin passcode are required.');
           setIsLoading(false);
           return;
         }
         await signInWithEmailAndPassword(auth, email, adminPass);
       } else {
         if (!name || !pass) {
-          setError('Username and Passcode required 🎀');
+          setError('Username and passcode are required.');
           setIsLoading(false);
           return;
         }
@@ -61,7 +61,7 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
         if (user) {
           onUserLogin(user);
         } else {
-          setError('Invalid username or passcode 💖');
+          setError('Invalid username or passcode.');
         }
       }
     } catch (e: any) {
@@ -75,8 +75,8 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
     <div className="flex flex-col items-center justify-center min-h-screen bg-secondary/10 p-4">
       <div className="bg-white p-8 rounded-3xl shadow-soft border border-secondary/20 max-w-sm w-full space-y-6">
         <div className="text-center space-y-2">
-            <h1 className="text-3xl font-heading font-extrabold text-primary">{isAdminMode ? 'Admin Login' : 'Login'}</h1>
-            <p className="text-muted-foreground text-sm font-medium">Welcome back, cupcake! 🧁</p>
+            <h1 className="text-3xl font-heading font-extrabold text-primary">{isAdminMode ? 'Admin login' : 'Sign in'}</h1>
+            <p className="text-muted-foreground text-sm font-medium">{isAdminMode ? 'Manage accounts and sequences.' : 'Welcome back, cupcake! 🧁'}</p>
         </div>
 
         {error && (
@@ -99,13 +99,13 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
         >
           {isAdminMode ? (
             <>
-              <Input placeholder="Admin Email" value={email} onChange={e => setEmail(e.target.value)} className="rounded-2xl h-12" />
-              <Input type="password" placeholder="Admin Passcode" value={adminPass} onChange={e => setAdminPass(e.target.value)} className="rounded-2xl h-12" />
+              <Input type="email" name="email" autoComplete="email" spellCheck={false} placeholder="Admin email" value={email} onChange={e => setEmail(e.target.value)} className="rounded-2xl h-12" />
+              <Input type="password" name="password" autoComplete="current-password" placeholder="Admin passcode" value={adminPass} onChange={e => setAdminPass(e.target.value)} className="rounded-2xl h-12" />
             </>
           ) : (
             <>
-              <Input placeholder="Username" value={name} onChange={e => setName(e.target.value)} className="rounded-2xl h-12" />
-              <Input type="password" placeholder="Passcode" value={pass} onChange={e => setPass(e.target.value)} className="rounded-2xl h-12" />
+              <Input name="username" autoComplete="username" spellCheck={false} placeholder="Username" value={name} onChange={e => setName(e.target.value)} className="rounded-2xl h-12" />
+              <Input type="password" name="passcode" autoComplete="current-password" placeholder="Passcode" value={pass} onChange={e => setPass(e.target.value)} className="rounded-2xl h-12" />
             </>
           )}
           
@@ -114,18 +114,18 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
             className="w-full bg-premium-gradient rounded-2xl h-12 font-bold text-lg shadow-premium"
             disabled={isLoading}
           >
-            {isLoading ? 'Connecting... ✨' : (isAdminMode ? 'Admin Login 🎀' : 'Login 💖')}
+            {isLoading ? 'Signing in… ✨' : (isAdminMode ? 'Admin Login 🎀' : 'Sign in 💖')}
           </Button>
 
           <button
             type="button"
-            className="w-full text-center text-primary/60 text-sm font-bold hover:text-primary transition-colors pt-2"
+            className="w-full text-center text-primary/60 text-sm font-bold hover:text-primary transition-colors pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
             onClick={() => {
               setIsAdminMode(!isAdminMode);
               setError('');
             }}
           >
-            {isAdminMode ? 'Back to User Login' : "Are you the creator? Admin Login"}
+            {isAdminMode ? 'Back to user login' : 'Admin login'}
           </button>
         </form>
       </div>
@@ -158,7 +158,7 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
       closeManageModal();
       onEnterBuilder(target);
     } else {
-      setManageError("Incorrect passcode! 🔒");
+      setManageError("Incorrect passcode.");
     }
   };
 
@@ -172,30 +172,30 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
 
     // 1. Block Empty
     if (!trimmedName || !trimmedPass) {
-      setError("Please enter username and passcode 💖");
+      setError("Enter a username and passcode.");
       return;
     }
 
     // 2. Min Length
     if (trimmedName.length < 2) {
-      setError("Username too short ✨");
+      setError("Username must be at least 2 characters.");
       return;
     }
     if (trimmedPass.length < 4) {
-      setError("Passcode must be at least 4 digits 🔒");
+      setError("Passcode must be at least 4 characters.");
       return;
     }
 
     // 3. Duplicate Check
     const exists = users.some(u => u.name.toLowerCase() === trimmedName.toLowerCase());
     if (exists) {
-      setError("User already exists 💕");
+      setError("A user with that name already exists.");
       return;
     }
 
     // 4. Create
     onCreateUser(trimmedName, trimmedPass);
-    setSuccess("User created successfully! ✨");
+    setSuccess("User created.");
     setName('');
     setPass('');
     
@@ -207,7 +207,7 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
     if (userToDelete) {
       onDeleteUser(userToDelete.id);
       setUserToDelete(null);
-      setSuccess(`User "${userToDelete.name}" deleted 🗑️`);
+      setSuccess(`Deleted "${userToDelete.name}".`);
       setTimeout(() => setSuccess(''), 3000);
     }
   };
@@ -275,7 +275,7 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
                     type="submit"
                     className="flex-1 rounded-full h-12 font-bold bg-premium-gradient"
                   >
-                    Enter 🌸
+                    Open builder
                   </Button>
                 </div>
               </motion.form>
@@ -398,7 +398,7 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
                 className="pill-button w-full bg-premium-gradient font-bold h-10 text-sm"
                 disabled={!name.trim() || !pass.trim()}
               >
-                Add User ✨
+                Add user
               </Button>
             </form>
           </CardContent>
@@ -412,25 +412,27 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {users.length === 0 ? (
-            <p className="col-span-full text-center py-10 opacity-50 italic">No users found... 🧸</p>
+            <p className="col-span-full text-center py-10 opacity-50 italic">No users yet.</p>
           ) : (
             users.map(u => (
-              <Card key={u.id} className="scrapbook-card p-4 flex justify-between items-center group transition-all hover:bg-secondary/5 border-white/50">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-premium-gradient flex items-center justify-center text-white font-bold">
+              <Card key={u.id} className="scrapbook-card p-4 flex justify-between items-center group transition-colors hover:bg-secondary/5 border-white/50">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-10 h-10 shrink-0 rounded-full bg-premium-gradient flex items-center justify-center text-white font-bold" aria-hidden="true">
                     {u.name.charAt(0).toUpperCase()}
                   </div>
-                  <div className="flex flex-col">
-                    <span className="font-bold text-lg">{u.name}</span>
-                    <span 
-                      className="text-[10px] uppercase tracking-wider text-muted-foreground font-bold cursor-pointer"
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-lg truncate">{u.name}</span>
+                    <button
+                      type="button"
+                      aria-label={revealedPasswords[u.id] ? `Hide passcode for ${u.name}` : `Show passcode for ${u.name}`}
+                      className="text-left text-[10px] uppercase tracking-wider text-muted-foreground font-bold cursor-pointer hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
                       onClick={() => setRevealedPasswords(prev => ({ ...prev, [u.id]: !prev[u.id] }))}
                     >
                       Pass: {revealedPasswords[u.id] ? u.passcode : '••••••••'}
-                    </span>
+                    </button>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 shrink-0">
                   <Button
                     size="sm"
                     variant="outline"
@@ -441,15 +443,16 @@ export const AdminPanel = ({ users, onCreateUser, onEnterBuilder, onDeleteUser }
                     }}
                     className="rounded-full font-bold text-xs h-9 hover:bg-primary/20"
                   >
-                    Manage 🌸
+                    Manage
                   </Button>
                   <Button 
                     size="sm" 
                     variant="ghost" 
+                    aria-label={`Delete ${u.name}`}
                     onClick={() => setUserToDelete(u)}
                     className="rounded-full w-9 h-9 p-0 text-muted-foreground hover:text-accent"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </Button>
                 </div>
               </Card>

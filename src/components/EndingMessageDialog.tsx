@@ -42,8 +42,8 @@ export const EndingMessageDialog: React.FC<EndingMessageDialogProps> = ({
   const addEnding = () => {
     const newEnding: Ending = {
       id: `end-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-      title: "Another Happy Ending 🌸",
-      subtitle: "You unlocked a special sequence!"
+      title: "Another happy ending 🌸",
+      subtitle: "You unlocked a custom ending."
     };
     setLocalEndings([...localEndings, newEnding]);
   };
@@ -68,24 +68,26 @@ export const EndingMessageDialog: React.FC<EndingMessageDialogProps> = ({
         className="sm:max-w-[550px] rounded-[32px] border-none bg-white p-8 shadow-soft max-h-[85vh] overflow-y-auto custom-scrollbar"
         style={{ willChange: 'transform, opacity' }}
       >
-        <DialogTitle className="text-2xl font-heading font-extrabold text-[#5A3E3B]">Endings Manager 💖</DialogTitle>
+        <DialogTitle className="text-2xl font-heading font-extrabold text-[#5A3E3B]">Endings manager 💖</DialogTitle>
         <div className="space-y-8 pt-6">
           
           <div className="space-y-4 bg-primary/5 p-5 rounded-2xl border border-primary/20">
-            <h3 className="font-bold text-lg text-primary tracking-tight">Global Fallback Ending</h3>
-            <p className="text-xs text-muted-foreground font-semibold">Shows when an option's 'Next' is set to 'End 🏁' and no specific ending is selected.</p>
+            <h3 className="font-bold text-lg text-primary tracking-tight">Default ending</h3>
+            <p className="text-xs text-muted-foreground font-semibold">Shown when an option ends the sequence without a specific ending.</p>
             <div className="space-y-3">
               <div>
-                <Label className="text-xs uppercase tracking-widest text-text-dark/60 font-bold">Main Message</Label>
+                <Label htmlFor="ending-title" className="text-xs font-semibold text-text-dark/70">Title</Label>
                 <Input 
+                  id="ending-title"
                   value={localEnding.title}
                   onChange={(e) => setLocalEnding({ ...localEnding, title: e.target.value })}
                   className="stitched-input text-md font-bold mt-1"
                 />
               </div>
               <div>
-                <Label className="text-xs uppercase tracking-widest text-text-dark/60 font-bold">Optional Sub Message</Label>
+                <Label htmlFor="ending-subtitle" className="text-xs font-semibold text-text-dark/70">Subtitle</Label>
                 <Textarea 
+                  id="ending-subtitle"
                   value={localEnding.subtitle}
                   onChange={(e) => setLocalEnding({ ...localEnding, subtitle: e.target.value })}
                   className="stitched-input text-sm mt-1"
@@ -96,27 +98,28 @@ export const EndingMessageDialog: React.FC<EndingMessageDialogProps> = ({
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg text-accent tracking-tight">Custom Endings</h3>
+              <h3 className="font-bold text-lg text-accent tracking-tight">Custom endings</h3>
                <Button onClick={addEnding} size="sm" className="h-8 text-xs font-bold bg-premium-gradient rounded-full">
-                <Plus className="w-3 h-3 mr-1" /> Add Ending
+                <Plus className="w-3 h-3 mr-1" aria-hidden="true" /> Add ending
                </Button>
             </div>
             
             <div className="space-y-4">
               {localEndings.length === 0 && (
                 <div className="text-center py-6 border-2 border-dashed border-secondary rounded-2xl bg-secondary/10 text-muted-foreground text-sm font-semibold">
-                  No custom endings yet. Create one! ✨
+                  No custom endings yet.
                 </div>
               )}
               {localEndings.map((e, index) => (
-                <div key={e.id} className="relative bg-white border border-secondary/50 rounded-2xl p-4 shadow-sm group hover:border-accent/30 transition-all">
+                <div key={e.id} className="relative bg-white border border-secondary/50 rounded-2xl p-4 shadow-sm group hover:border-accent/30 transition-colors">
                   <Button 
                     variant="ghost" 
                     size="icon" 
+                    aria-label={`Delete ending ${index + 1}`}
                     onClick={() => deleteEnding(e.id)}
                     className="absolute top-2 right-2 w-7 h-7 text-muted-foreground hover:text-accent hover:bg-accent/10 rounded-full"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   </Button>
                   <div className="space-y-3 pr-8">
                      <div>

@@ -24,16 +24,16 @@ export const BuilderTopPanel = ({ onExport, onImport, onOpenIntro, onOpenEndings
       <div className="flex items-center gap-2 flex-wrap justify-center">
         <Button variant="ghost" onClick={onExport} className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl whitespace-nowrap shrink-0 min-w-[90px] max-w-[140px] overflow-hidden text-ellipsis bg-pink-50 hover:bg-pink-100"><Download className="w-4 h-4" /> <span className="truncate">Export</span></Button>
         <div className="relative">
-          <input type="file" accept=".json" onChange={onImport} className="absolute inset-0 opacity-0 cursor-pointer" />
-          <Button variant="ghost" className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl whitespace-nowrap shrink-0 min-w-[90px] max-w-[140px] overflow-hidden text-ellipsis bg-pink-50 hover:bg-pink-100"><Upload className="w-4 h-4" /> <span className="truncate">Import</span></Button>
+          <input type="file" accept=".json" aria-label="Import sequence JSON" onChange={onImport} className="absolute inset-0 opacity-0 cursor-pointer" />
+          <Button variant="ghost" className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl whitespace-nowrap shrink-0 min-w-[90px] max-w-[140px] overflow-hidden text-ellipsis bg-pink-50 hover:bg-pink-100"><Upload className="w-4 h-4" aria-hidden="true" /> <span className="truncate">Import</span></Button>
         </div>
-        <Button variant="ghost" onClick={onOpenIntro} className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl whitespace-nowrap shrink-0 min-w-[90px] max-w-[140px] overflow-hidden text-ellipsis bg-pink-50 hover:bg-pink-100"><Sparkles className="w-4 h-4" /> <span className="truncate">Intro</span></Button>
-        <Button variant="ghost" onClick={onOpenEndings} className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl whitespace-nowrap shrink-0 min-w-[90px] max-w-[140px] overflow-hidden text-ellipsis bg-pink-50 hover:bg-pink-100"><Heart className="w-4 h-4" /> <span className="truncate">Endings</span></Button>
+        <Button variant="ghost" onClick={onOpenIntro} className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl whitespace-nowrap shrink-0 min-w-[90px] max-w-[140px] overflow-hidden text-ellipsis bg-pink-50 hover:bg-pink-100"><Sparkles className="w-4 h-4" aria-hidden="true" /> <span className="truncate">Intro</span></Button>
+        <Button variant="ghost" onClick={onOpenEndings} className="flex items-center gap-2 px-3 py-2 text-sm rounded-xl whitespace-nowrap shrink-0 min-w-[90px] max-w-[140px] overflow-hidden text-ellipsis bg-pink-50 hover:bg-pink-100"><Heart className="w-4 h-4" aria-hidden="true" /> <span className="truncate">Endings</span></Button>
       </div>
 
       {validationErrors && validationErrors.length > 0 && (
         <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-red-100 text-red-700 text-sm font-bold shadow-sm whitespace-nowrap shrink-0">
-          {validationErrors.length} Errors ⚠️
+          {validationErrors.length} {validationErrors.length === 1 ? 'error' : 'errors'}
         </div>
       )}
 

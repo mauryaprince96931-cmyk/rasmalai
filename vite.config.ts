@@ -18,5 +18,19 @@ export default defineConfig(() => {
     server: {
       hmr: false,
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('firebase')) return 'firebase';
+            if (id.includes('framer-motion') || id.includes('/motion/') || id.includes('motion-dom')) return 'motion';
+            if (id.includes('@dnd-kit')) return 'dnd-kit';
+            if (id.includes('@base-ui') || id.includes('lucide-react')) return 'ui-vendor';
+            if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) return 'react-vendor';
+          },
+        },
+      },
+    },
   };
 });

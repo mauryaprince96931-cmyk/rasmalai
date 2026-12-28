@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Plus, 
@@ -34,9 +34,7 @@ import {
   Maximize,
   Volume2,
   VolumeX,
-  Copy,
-  Cake,
-  Gift
+  Copy
 } from 'lucide-react';
 import { 
   DndContext, 
@@ -56,9 +54,15 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
-import { EndingMessageDialog } from './components/EndingMessageDialog';
-import { EndingAnimationOverlay } from './components/EndingAnimationOverlay';
-import { EntryMessageDialog } from './components/EntryMessageDialog';
+const EndingMessageDialog = lazy(() =>
+  import('./components/EndingMessageDialog').then((m) => ({ default: m.EndingMessageDialog }))
+);
+const EndingAnimationOverlay = lazy(() =>
+  import('./components/EndingAnimationOverlay').then((m) => ({ default: m.EndingAnimationOverlay }))
+);
+const EntryMessageDialog = lazy(() =>
+  import('./components/EntryMessageDialog').then((m) => ({ default: m.EntryMessageDialog }))
+);
 import { LoginScreen, AdminPanel } from './components/Auth';
 import { Button } from '@/components/ui/button';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -95,11 +99,11 @@ import { getErrors } from '@/lib/validation';
 import { ValidationError, User, Statement, Ending, Option, EntryMessage } from './types';
 import pkg from '../package.json';
 
-const VersionTag = () => (
+const VersionTag = React.memo(() => (
   <span className="fixed bottom-2.5 right-3.5 pointer-events-none select-none text-[10px] font-bold tracking-wider text-text-secondary/50 z-40">
     v{pkg.version}
   </span>
-);
+));
 
 // --- Components ---
 
@@ -130,19 +134,19 @@ const SortableItem = ({ id, children }: SortableItemProps) => {
       ref={setNodeRef} 
       style={style} 
       className={cn(
-        "px-1 relative group transition-all duration-200",
+        "px-1 relative group transition-opacity duration-200",
         isDragging ? "z-50" : "z-auto"
       )}
     >
       <div 
         {...attributes} 
         {...listeners} 
-        className="absolute -left-2 md:-left-8 top-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing p-2 hover:bg-primary/10 rounded-full transition-all duration-150 opacity-0 group-hover:opacity-100 z-20"
+        className="absolute -left-2 md:-left-8 top-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing p-2 hover:bg-primary/10 rounded-full transition-opacity duration-150 opacity-0 group-hover:opacity-100 z-20"
       >
         <GripVertical className="w-5 h-5 text-muted-foreground" />
       </div>
       <div className={cn(
-        "w-full mx-auto transition-all duration-300",
+        "w-full mx-auto transition-transform duration-300",
         isDragging ? "scale-[1.01] opacity-80 shadow-premium rounded-[28px]" : "scale-100 opacity-100 shadow-none"
       )}>
         {children}
@@ -518,7 +522,7 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
                   </Button>
                 </div>
                 <p className="text-xs font-bold text-text-dark line-clamp-3 leading-relaxed mb-3">
-                  {s.text || "Untitled Statement..."}
+                  {s.text || "Untitled statement…"}
                 </p>
                 <div className="flex flex-wrap gap-1">
                   {s.options.map(opt => (
@@ -545,110 +549,9 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
 // --- Decorative Components ---
 
 import { ThemeBackground } from './components/ThemeBackground';
-import {
-  BirthdayCakeIllustration,
-  BirthdayGiftIllustration,
-  BirthdayBalloonPair,
-  BirthdayBuntingGarland,
-  BirthdayConfettiOverlay
-} from './components/BirthdayDecorations';
-
-const FLOATING_ELEMENTS = Array.from({ length: 10 }, (_, i) => ({
-  x: (i * 9.5 + 4) % 94,
-  y: (i * 13) % 90,
-  scale: 0.65 + (i % 4) * 0.14,
-  duration: 24 + (i % 5) * 6,
-  delay: -(i * 3.2),
-  sway: (i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 6),
-  kind: i % 4, // 0: balloon, 1: sparkle, 2: ribbon, 3: confetti
-}));
 
 const FloatingElements = React.memo(({ isBuilder = false }: { isBuilder?: boolean }) => {
-  return (
-    <>
-      <ThemeBackground isBuilder={isBuilder} />
-      {!isBuilder && (
-        <div className="fixed inset-0 pointer-events-none overflow-hidden z-[-1]" aria-hidden="true">
-          {FLOATING_ELEMENTS.map((el, i) => (
-            <motion.div
-              key={i}
-              initial={{
-                left: `${el.x}%`,
-                top: `${el.y}%`,
-                opacity: 0,
-                scale: el.scale,
-              }}
-              animate={{
-                y: ['110vh', '-18vh'],
-                x: [0, el.sway, 0],
-                rotate: el.kind === 0 ? [-4, 4, -4] : [0, 180],
-                opacity: [0, 0.24, 0.24, 0],
-              }}
-              transition={{
-                duration: el.duration,
-                repeat: Infinity,
-                ease: 'linear',
-                delay: el.delay,
-              }}
-              className="absolute"
-            >
-              {el.kind === 0 && (
-                <svg width="34" height="48" viewBox="0 0 34 48" fill="none">
-                  <ellipse
-                    cx="17"
-                    cy="16"
-                    rx="13"
-                    ry="16"
-                    fill={i % 2 === 0 ? 'var(--primary)' : 'var(--secondary)'}
-                    fillOpacity="0.65"
-                  />
-                  <path
-                    d="M11 10 C9.5 13, 9.5 17, 11 20"
-                    stroke="var(--white)"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeOpacity="0.7"
-                  />
-                  <path d="M17 32 Q13 40 18 47" stroke="var(--primary)" strokeWidth="1.2" strokeOpacity="0.6" />
-                </svg>
-              )}
-              {el.kind === 1 && (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z"
-                    fill="var(--primary)"
-                    fillOpacity="0.65"
-                  />
-                </svg>
-              )}
-              {el.kind === 2 && (
-                <svg width="36" height="22" viewBox="0 0 36 22" fill="none">
-                  <path
-                    d="M2 14 Q10 2 18 11 T34 8"
-                    stroke="var(--secondary)"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeOpacity="0.75"
-                  />
-                </svg>
-              )}
-              {el.kind === 3 && (
-                <div
-                  style={{
-                    width: '10px',
-                    height: '10px',
-                    borderRadius: i % 2 === 0 ? '999px' : '3px',
-                    backgroundColor: i % 2 === 0 ? 'var(--bg-soft)' : 'var(--primary)',
-                    border: '1px solid var(--secondary)',
-                  }}
-                />
-              )}
-            </motion.div>
-          ))}
-        </div>
-      )}
-    </>
-  );
+  return <ThemeBackground isBuilder={isBuilder} />;
 });
 
 // --- Main App ---
@@ -1367,51 +1270,13 @@ export default function App() {
           }}
         />
         
-        {/* Minimal Floating Birthday Elements */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-          {[...Array(4)].map((_, i) => (
-            <motion.div
-              key={i}
-              initial={{ 
-                x: (i * 25 + 10) + '%', 
-                y: '110%',
-                opacity: 0,
-                scale: 0.8,
-              }}
-              animate={{ 
-                y: '-10%',
-                opacity: [0, 0.35, 0],
-                x: (i * 25 + 10) + (Math.sin(i) * 5) + '%' 
-              }}
-              transition={{ 
-                duration: 6 + i * 1.2, 
-                repeat: Infinity, 
-                ease: "linear",
-                delay: i * 1.5
-              }}
-              className="absolute select-none"
-            >
-              {i % 2 === 0 ? (
-                <svg width="26" height="36" viewBox="0 0 34 48" fill="none">
-                  <ellipse cx="17" cy="16" rx="13" ry="16" fill="var(--primary)" fillOpacity="0.5" />
-                  <path d="M17 32 Q13 40 18 47" stroke="var(--primary)" strokeWidth="1.2" strokeOpacity="0.5" />
-                </svg>
-              ) : (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 2 L14 10 L22 12 L14 14 L12 22 L10 14 L2 12 L10 10 Z" fill="var(--secondary)" fillOpacity="0.7" />
-                </svg>
-              )}
-            </motion.div>
-          ))}
-        </div>
-
         <motion.div 
           initial={{ opacity: 0, y: 20 }} 
           animate={{ opacity: 1, y: 0 }} 
           exit={{ opacity: 0, scale: 0.95 }}
           className="scrapbook-card max-w-[90%] w-[320px] flex flex-col items-center gap-8 relative z-10"
         >
-          {/* Theme-consistent Bouncing Birthday Loader */}
+          {/* Theme-consistent Bouncing Loader */}
           <div className="relative">
             <motion.div 
               animate={{ 
@@ -1425,7 +1290,7 @@ export default function App() {
               }}
               className="w-20 h-20 rounded-2xl bg-primary shadow-soft flex items-center justify-center relative z-20 border-2 border-dashed border-white/40"
             >
-              <Cake className="w-10 h-10 text-white" />
+              <Heart className="w-10 h-10 text-white fill-white" />
             </motion.div>
             
             <motion.div 
@@ -1519,25 +1384,12 @@ export default function App() {
         {/* Logo */}
         <header className="text-center mb-10 space-y-1.5 mt-20">
           <div className="flex items-center justify-center gap-3">
-            {mode !== 'builder' ? (
-              <Cake className="w-7 h-7 text-primary" />
-            ) : (
-              <Sparkles className="w-8 h-8 text-primary" />
-            )}
+            <Sparkles className="w-8 h-8 text-primary" />
             <h1 className="text-5xl md:text-6xl font-heading font-extrabold tracking-tight text-gradient">
               Cutie
             </h1>
-            {mode !== 'builder' ? (
-              <Sparkles className="w-7 h-7 text-primary" />
-            ) : (
-              <Heart className="w-8 h-8 text-primary fill-primary" />
-            )}
+            <Heart className="w-8 h-8 text-primary fill-primary" />
           </div>
-          {mode !== 'builder' && (
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-text-secondary">
-              Birthday Celebration
-            </p>
-          )}
         </header>
 
         <main className="w-full max-w-4xl relative z-10">
@@ -1559,7 +1411,7 @@ export default function App() {
                         validationErrors.length > 0 ? "bg-accent/5 border-accent/20 text-accent" : "bg-highlight/5 border-highlight/20 text-highlight"
                       )}>
                         <span className="text-[10px] font-bold uppercase tracking-widest">
-                          {validationErrors.length > 0 ? `${validationErrors.length} Errors 💔` : 'Ready 💖'}
+                          {validationErrors.length > 0 ? `${validationErrors.length} ${validationErrors.length === 1 ? 'error' : 'errors'} 💔` : 'Ready 💖'}
                         </span>
                       </div>
                       
@@ -1580,7 +1432,7 @@ export default function App() {
                               realErrors.length > 0 ? "bg-accent text-white" : "bg-premium-gradient"
                             )}
                           >
-                              {realErrors.length > 0 ? `Errors ⚠️ (${realErrors.length})` : 'Finish & Run ▶'}
+                              {realErrors.length > 0 ? `Errors (${realErrors.length})` : 'Finish & Run ▶'}
                           </Button>
                         );
                       })()}
@@ -1619,7 +1471,7 @@ export default function App() {
                                   value={statement.text}
                                   onChange={(e) => updateStatement(statement.id, { text: e.target.value })}
                                   className="stitched-input min-h-[100px] text-lg font-bold"
-                                  placeholder="Question text..."
+                                  placeholder="Question text…"
                                 />
                                 <div className="space-y-4">
                                   {statement.options.map((opt, optIdx) => (
@@ -1629,14 +1481,14 @@ export default function App() {
                                           value={opt.text} 
                                           onChange={(e) => updateOption(statement.id, opt.id, { text: e.target.value })}
                                           className="flex-grow font-semibold"
-                                          placeholder="Option text..."
+                                          placeholder="Option text…"
                                         />
                                         <Button variant="ghost" size="icon" onClick={() => deleteOption(statement.id, opt.id)} disabled={statement.options.length <= 2} className="icon-action hover:bg-accent/10"><Trash2 className="w-4 h-4" /></Button>
                                       </div>
                                       <div className="flex flex-wrap items-center gap-4 text-xs font-bold uppercase tracking-wider">
                                         <div className="flex items-center gap-2">
                                           <Switch checked={opt.isCorrect} onCheckedChange={(v) => updateOption(statement.id, opt.id, { isCorrect: v, nullModeEnabled: v ? false : opt.nullModeEnabled })} />
-                                          <span>{opt.isCorrect ? 'Correct ✨' : 'Wrong 🧸'}</span>
+                                          <span>{opt.isCorrect ? 'Correct' : 'Wrong'}</span>
                                         </div>
                                         {!opt.isCorrect && (
                                           <div className="flex items-center gap-2">
@@ -1666,7 +1518,7 @@ export default function App() {
                                                         });
                                                     }} 
                                                     className="text-sm font-semibold" 
-                                                    placeholder="Ghost option text..." 
+                                                    placeholder="Ghost option text…" 
                                                   />
 
                                                   <div className="flex items-center gap-4 bg-white p-3 rounded-lg border border-secondary/20">
@@ -1675,7 +1527,7 @@ export default function App() {
                                                         checked={opt.camoOption.isCorrect ?? true} 
                                                         onCheckedChange={(v) => updateOption(statement.id, opt.id, { camoOption: { ...opt.camoOption!, isCorrect: v } })} 
                                                       />
-                                                      <span className="text-[10px]">{(opt.camoOption.isCorrect ?? true) ? 'Correct ✨' : 'Wrong 🧸'}</span>
+                                                      <span className="text-[10px]">{(opt.camoOption.isCorrect ?? true) ? 'Correct' : 'Wrong'}</span>
                                                     </div>
 
                                                     {(opt.camoOption.isCorrect ?? true) ? (
@@ -1691,7 +1543,7 @@ export default function App() {
                                                         >
                                                           <SelectTrigger className="h-8 text-[11px]"><SelectValue placeholder="Next Step" /></SelectTrigger>
                                                           <SelectContent className="z-[9999]">
-                                                            <SelectItem value="END">Ending 🏁</SelectItem>
+                                                            <SelectItem value="END">Ending</SelectItem>
                                                             {(statements ?? []).filter(s => s.id !== statement.id).map((s, i) => (
                                                               <SelectItem key={s.id} value={s.id}>
                                                                 Next #{(statements ?? []).indexOf(s) + 1}
@@ -1723,7 +1575,7 @@ export default function App() {
                                                         value={opt.camoOption.wrongMessage ?? ''}
                                                         onChange={(e) => updateOption(statement.id, opt.id, { camoOption: { ...opt.camoOption!, wrongMessage: e.target.value } })}
                                                         className="h-8 text-xs flex-grow"
-                                                        placeholder="Oops message..."
+                                                        placeholder="Oops message…"
                                                       />
                                                     )}
                                                   </div>
@@ -1744,7 +1596,7 @@ export default function App() {
                                             >
                                               <SelectTrigger className="h-8"><SelectValue placeholder="Next Step" /></SelectTrigger>
                                               <SelectContent className="z-[9999]">
-                                                <SelectItem value="END">Ending 🏁</SelectItem>
+                                                <SelectItem value="END">Ending</SelectItem>
                                                 {(statements ?? []).filter(s => s.id !== statement.id).map((s, i) => (
                                                   <SelectItem key={s.id} value={s.id}>
                                                     Next #{(statements ?? []).indexOf(s) + 1}
@@ -1776,7 +1628,7 @@ export default function App() {
                                             value={opt.wrongMessage}
                                             onChange={(e) => updateOption(statement.id, opt.id, { wrongMessage: e.target.value })}
                                             className="h-8 flex-grow"
-                                            placeholder="Oops message..."
+                                            placeholder="Oops message…"
                                           />
                                         )}
                                       </div>
@@ -1812,17 +1664,8 @@ export default function App() {
                       animate={{ opacity: 1, y: 0, scale: 1 }} 
                       exit={{ opacity: 0, y: -12, scale: 1.02 }}
                       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                      className="relative overflow-hidden text-center space-y-7 max-w-2xl w-full px-6 md:px-10 pb-12 pt-4 bg-white/40 backdrop-blur-xl rounded-[48px] border border-white/50 shadow-premium"
+                      className="relative overflow-hidden text-center space-y-7 max-w-2xl w-full px-6 md:px-10 py-12 bg-white/65 backdrop-blur-md rounded-[48px] border border-white/50 shadow-premium"
                     >
-                      <BirthdayBuntingGarland className="w-full h-10 opacity-85" />
-                      <div className="relative flex items-center justify-center pt-1">
-                        <motion.div
-                          animate={{ y: [0, -5, 0] }}
-                          transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
-                        >
-                          <BirthdayCakeIllustration className="w-32 h-32 mx-auto drop-shadow-kawaii" />
-                        </motion.div>
-                      </div>
                       <div className="space-y-4">
                         {entryMessage && (
                           <>
@@ -1838,7 +1681,6 @@ export default function App() {
                         }} 
                         className="pill-button bg-premium-gradient px-12 h-14 text-xl font-bold shadow-premium scale-105 hover:scale-110 transition-transform inline-flex items-center gap-2.5"
                       >
-                        <Gift className="w-5 h-5" />
                         <span>Start 💖</span>
                       </Button>
                     </motion.div>
@@ -1851,29 +1693,7 @@ export default function App() {
                       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                       className="relative w-full max-w-xl"
                     >
-                      <BirthdayConfettiOverlay active={true} />
-                      <Card className="scrapbook-card relative overflow-hidden pt-4 pb-12 px-8 md:px-12 text-center space-y-6 shadow-premium">
-                        <BirthdayBuntingGarland className="w-full h-10 opacity-85" />
-                        <div className="flex items-end justify-center gap-3 pt-1">
-                          <motion.div
-                            animate={{ y: [0, -6, 0], rotate: [-2, 2, -2] }}
-                            transition={{ duration: 4.2, repeat: Infinity, ease: "easeInOut" }}
-                          >
-                            <BirthdayBalloonPair className="w-16 h-20 opacity-90" />
-                          </motion.div>
-                          <motion.div
-                            animate={{ y: [0, -4, 0] }}
-                            transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
-                          >
-                            <BirthdayCakeIllustration className="w-28 h-28 drop-shadow-kawaii" />
-                          </motion.div>
-                          <motion.div
-                            animate={{ y: [0, -5, 0], rotate: [2, -2, 2] }}
-                            transition={{ duration: 3.8, repeat: Infinity, ease: "easeInOut", delay: 0.4 }}
-                          >
-                            <BirthdayGiftIllustration className="w-20 h-20 opacity-95" />
-                          </motion.div>
-                        </div>
+                      <Card className="scrapbook-card relative overflow-hidden py-12 px-8 md:px-12 text-center space-y-6 shadow-premium">
                         <div className="space-y-3">
                           <h1 className="text-4xl md:text-5xl font-heading font-extrabold text-gradient leading-tight text-balance">{currentEndingDisplay?.title || ending.title}</h1>
                           <p className="text-xl md:text-2xl font-bold opacity-80 leading-relaxed">{currentEndingDisplay?.subtitle || ending.subtitle}</p>
@@ -1894,12 +1714,8 @@ export default function App() {
                       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                       className="w-full max-w-lg"
                     >
-                      <Card className="scrapbook-card relative overflow-hidden pt-3 pb-10 px-8 md:px-12 space-y-8 shadow-premium">
-                        <BirthdayBuntingGarland className="w-full h-8 opacity-65 -mt-1" />
-                        <div className="flex items-start justify-between gap-3">
-                          <h2 className="text-3xl font-heading font-extrabold text-gradient leading-snug text-balance">{currentStatement.text}</h2>
-                          <Cake className="w-6 h-6 text-primary/45 shrink-0 mt-1" aria-hidden="true" />
-                        </div>
+                      <Card className="scrapbook-card relative overflow-hidden py-10 px-8 md:px-12 space-y-8 shadow-premium">
+                        <h2 className="text-3xl font-heading font-extrabold text-gradient leading-snug text-balance">{currentStatement.text}</h2>
                         <div ref={viewerContainerRef} className="flex flex-col gap-4 relative">
                           {currentStatement.options.map((opt) => {
                             const stage = camoStages[opt.id] || 0;
@@ -1959,16 +1775,16 @@ export default function App() {
                                 <Button 
                                   onClick={(e) => handleOptionSelect(opt, e)} 
                                   className={cn(
-                                    "option-btn group/opt relative w-full min-h-[60px] text-lg border border-secondary/20 transition-all hover:shadow-premium hover:-translate-y-0.5",
+                                    "option-btn group/opt relative w-full min-h-[60px] text-lg border border-secondary/20 transition-[transform,box-shadow,background-color] hover:shadow-premium hover:-translate-y-0.5",
                                     glitchTargetId === opt.id && isGlitching && "glitch-lite"
                                   )}
                                 >
                                   <AnimatePresence mode="wait">
                                     <motion.span
                                       key={displayedOpt.text}
-                                      initial={{ opacity: 0, filter: 'blur(4px)', scale: 0.9 }}
-                                      animate={{ opacity: 1, filter: 'blur(0px)', scale: 1 }}
-                                      exit={{ opacity: 0, filter: 'blur(4px)', scale: 1.1 }}
+                                      initial={{ opacity: 0, scale: 0.94 }}
+                                      animate={{ opacity: 1, scale: 1 }}
+                                      exit={{ opacity: 0, scale: 1.06 }}
                                       transition={{ duration: 0.15, ease: "easeOut" }}
                                       className="flex items-center justify-center gap-2 w-full h-full"
                                     >
@@ -2027,51 +1843,58 @@ export default function App() {
             animate={{ scale: 1, opacity: 1, y: 0 }}
             transition={{ type: "spring", damping: 12, stiffness: 200 }}
           >
-            <BirthdayBalloonPair className="w-12 h-14 mx-auto mb-3 opacity-85" />
             <p className="text-xl font-bold text-text-dark mb-6">{wrongMessage}</p>
           </motion.div>
           <Button onClick={() => setShowWrongPopup(false)} className="pill-button bg-premium-gradient w-full">Try again 💖</Button>
         </DialogContent>
       </Dialog>
       
-      <EndingMessageDialog 
-        open={showEndingModal} 
-        onOpenChange={setShowEndingModal} 
-        ending={ending} 
-        setEnding={(e) => { 
-          hasUserEdited.current = true; 
-          setEnding(e);
-        }} 
-        endings={endings ?? []} 
-        setEndings={(e) => { 
-          hasUserEdited.current = true; 
-          setEndings(e); 
-        }} 
-      />
+      <Suspense fallback={null}>
+        {showEndingModal && (
+          <EndingMessageDialog 
+            open={showEndingModal} 
+            onOpenChange={setShowEndingModal} 
+            ending={ending} 
+            setEnding={(e) => { 
+              hasUserEdited.current = true; 
+              setEnding(e);
+            }} 
+            endings={endings ?? []} 
+            setEndings={(e) => { 
+              hasUserEdited.current = true; 
+              setEndings(e); 
+            }} 
+          />
+        )}
 
-      <EndingAnimationOverlay
-        type={endingAnimation.type}
-        active={activeEndingAnimRunning}
-        onComplete={() => {
-          setActiveEndingAnimRunning(false);
-          setEndingActive(true);
-          setCurrentStatementId('END');
-        }}
-      />
-      
-      <EntryMessageDialog 
-        open={showEntryDialog} 
-        onOpenChange={setShowEntryDialog} 
-        entryMessage={entryMessage ?? { title: "", subtitle: "" }} 
-        setEntryMessage={(e) => { 
-          hasUserEdited.current = true; 
-          setEntryMessage(e); 
-        }} 
-      />
+        {activeEndingAnimRunning && (
+          <EndingAnimationOverlay
+            type={endingAnimation.type}
+            active={activeEndingAnimRunning}
+            onComplete={() => {
+              setActiveEndingAnimRunning(false);
+              setEndingActive(true);
+              setCurrentStatementId('END');
+            }}
+          />
+        )}
+        
+        {showEntryDialog && (
+          <EntryMessageDialog 
+            open={showEntryDialog} 
+            onOpenChange={setShowEntryDialog} 
+            entryMessage={entryMessage ?? { title: "", subtitle: "" }} 
+            setEntryMessage={(e) => { 
+              hasUserEdited.current = true; 
+              setEntryMessage(e); 
+            }} 
+          />
+        )}
+      </Suspense>
 
       <Dialog open={showErrorDialog} onOpenChange={setShowErrorDialog}>
         <DialogContent className="sm:max-w-[500px] rounded-[28px] p-10">
-          <DialogTitle className="text-2xl font-bold mb-4 text-center">Errors found! ⚠️</DialogTitle>
+          <DialogTitle className="text-2xl font-bold mb-4 text-center">Errors found</DialogTitle>
           <DialogDescription className="sr-only">Review the errors in your quiz configuration.</DialogDescription>
           <div className="space-y-3 max-h-[300px] overflow-y-auto custom-scrollbar">
             {validationErrors.map((err, i) => (
