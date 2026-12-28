@@ -553,24 +553,23 @@ import {
   BirthdayConfettiOverlay
 } from './components/BirthdayDecorations';
 
-const FloatingElements = ({ isBuilder = false }: { isBuilder?: boolean }) => {
-  const elements = useMemo(() =>
-    [...Array(10)].map((_, i) => ({
-      x: (i * 9.5 + 4) % 94,
-      y: (i * 13) % 90,
-      scale: 0.65 + (i % 4) * 0.14,
-      duration: 24 + (i % 5) * 6,
-      delay: -(i * 3.2),
-      sway: (i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 6),
-      kind: i % 4, // 0: balloon, 1: sparkle, 2: ribbon, 3: confetti
-    })), []);
+const FLOATING_ELEMENTS = Array.from({ length: 10 }, (_, i) => ({
+  x: (i * 9.5 + 4) % 94,
+  y: (i * 13) % 90,
+  scale: 0.65 + (i % 4) * 0.14,
+  duration: 24 + (i % 5) * 6,
+  delay: -(i * 3.2),
+  sway: (i % 2 === 0 ? 1 : -1) * (10 + (i % 3) * 6),
+  kind: i % 4, // 0: balloon, 1: sparkle, 2: ribbon, 3: confetti
+}));
 
+const FloatingElements = React.memo(({ isBuilder = false }: { isBuilder?: boolean }) => {
   return (
     <>
       <ThemeBackground isBuilder={isBuilder} />
       {!isBuilder && (
         <div className="fixed inset-0 pointer-events-none overflow-hidden z-[-1]" aria-hidden="true">
-          {elements.map((el, i) => (
+          {FLOATING_ELEMENTS.map((el, i) => (
             <motion.div
               key={i}
               initial={{
@@ -650,7 +649,7 @@ const FloatingElements = ({ isBuilder = false }: { isBuilder?: boolean }) => {
       )}
     </>
   );
-};
+});
 
 // --- Main App ---
 

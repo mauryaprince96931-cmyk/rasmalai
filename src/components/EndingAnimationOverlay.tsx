@@ -9,81 +9,102 @@ interface EndingAnimationOverlayProps {
   onComplete: () => void;
 }
 
-export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = ({
+const CONFETTI_COLORS = ['var(--primary)', 'var(--secondary)', 'var(--bg-soft)', 'var(--white)'] as const;
+
+const CONFETTI_PARTICLES = Array.from({ length: 36 }, (_, i) => {
+  const rad = ((i / 36) * 360 * Math.PI) / 180;
+  const dist = 140 + (i % 6) * 45;
+  return { x: Math.cos(rad) * dist, y: Math.sin(rad) * dist, color: CONFETTI_COLORS[i % 4] };
+});
+
+const BALLOON_ITEMS = Array.from({ length: 7 }, (_, i) => ({
+  startX: (i - 3) * 75,
+  driftX: (i - 3) * 75 + Math.sin(i * 1.5) * 35,
+  delay: i * 0.04,
+}));
+
+const SPARKLE_PARTICLES = Array.from({ length: 24 }, (_, i) => {
+  const rad = ((i / 24) * 360 * Math.PI) / 180;
+  const dist = 100 + (i % 5) * 40;
+  return { x: Math.cos(rad) * dist, y: Math.sin(rad) * dist };
+});
+
+const FIREWORK_BURSTS = [0, 1, 2].map((burstIdx) => {
+  const baseX = (burstIdx - 1) * 90;
+  const baseY = (burstIdx % 2 === 0 ? 1 : -1) * 45;
+  const dist = 150 + burstIdx * 35;
+  return {
+    delay: burstIdx * 0.1,
+    particles: Array.from({ length: 16 }, (_, i) => {
+      const rad = ((i / 16) * 360 * Math.PI) / 180;
+      return { baseX, baseY, x: baseX + Math.cos(rad) * dist, y: baseY + Math.sin(rad) * dist };
+    }),
+  };
+});
+
+export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = React.memo(({
   type,
   active,
   onComplete,
 }) => {
   const hasCompleted = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
 
   useEffect(() => {
-    if (active) {
+    if (!active) {
       hasCompleted.current = false;
-      const timer = setTimeout(() => {
-        if (!hasCompleted.current) {
-          hasCompleted.current = true;
-          onComplete();
-        }
-      }, 1200); // 1.2 seconds fast & snappy celebration
-      return () => clearTimeout(timer);
-    } else {
-      hasCompleted.current = false;
+      return;
     }
-  }, [active, onComplete]);
+    hasCompleted.current = false;
+    const timer = setTimeout(() => {
+      if (!hasCompleted.current) {
+        hasCompleted.current = true;
+        onCompleteRef.current();
+      }
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [active]);
 
   if (!active) return null;
 
   return (
-    <div 
-      className="fixed inset-0 z-[9999] pointer-events-none flex items-center justify-center bg-black/15 backdrop-blur-[2px]"
-      style={{ willChange: 'opacity' }}
-    >
+    <div className="fixed inset-0 z-[9999] pointer-events-none flex items-center justify-center bg-black/15 backdrop-blur-[2px]">
       <AnimatePresence>
-        {/* 1. Confetti Burst */}
         {type === 'confetti' && (
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-            {Array.from({ length: 42 }).map((_, i) => {
-              const angle = (i / 42) * 360;
-              const distance = 140 + (i % 6) * 45;
-              const rad = (angle * Math.PI) / 180;
-              const x = Math.cos(rad) * distance;
-              const y = Math.sin(rad) * distance;
-              return (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 1, scale: 0, x: 0, y: 0, rotate: 0 }}
-                  animate={{
-                    opacity: [1, 1, 0],
-                    scale: [0.4, 1.4, 0.7],
-                    x: [0, x * 0.7, x],
-                    y: [0, y * 0.7, y + 100],
-                    rotate: [0, 360],
-                  }}
-                  transition={{ duration: 1.1, ease: "easeOut" }}
-                  className="absolute w-3.5 h-3.5 rounded-full"
-                  style={{
-                    backgroundColor: ['var(--primary)', 'var(--secondary)', 'var(--bg-soft)', 'var(--white)'][i % 4],
-                  }}
-                />
-              );
-            })}
+            {CONFETTI_PARTICLES.map((p, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 1, scale: 0, x: 0, y: 0, rotate: 0 }}
+                animate={{
+                  opacity: [1, 1, 0],
+                  scale: [0.4, 1.4, 0.7],
+                  x: [0, p.x * 0.7, p.x],
+                  y: [0, p.y * 0.7, p.y + 100],
+                  rotate: [0, 360],
+                }}
+                transition={{ duration: 1.1, ease: "easeOut" }}
+                className="absolute w-3.5 h-3.5 rounded-full"
+                style={{ backgroundColor: p.color }}
+              />
+            ))}
           </div>
         )}
 
-        {/* 2. Floating Balloons */}
         {type === 'balloons' && (
           <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-            {Array.from({ length: 7 }).map((_, i) => (
+            {BALLOON_ITEMS.map((b, i) => (
               <motion.div
                 key={i}
-                initial={{ y: 260, x: (i - 3) * 75, opacity: 0, scale: 0.6 }}
+                initial={{ y: 260, x: b.startX, opacity: 0, scale: 0.6 }}
                 animate={{
                   y: [-180, -420],
                   opacity: [0, 0.95, 0.95, 0],
                   scale: [0.75, 1.1, 1],
-                  x: (i - 3) * 75 + Math.sin(i * 1.5) * 35,
+                  x: b.driftX,
                 }}
-                transition={{ duration: 1.0, ease: "easeOut", delay: i * 0.04 }}
+                transition={{ duration: 1.0, ease: "easeOut", delay: b.delay }}
                 className="absolute flex flex-col items-center"
               >
                 <BirthdayBalloonPair className="w-24 h-32" />
@@ -92,63 +113,50 @@ export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = ({
           </div>
         )}
 
-        {/* 3. Magical Sparkles */}
         {type === 'sparkles' && (
           <div className="relative w-full h-full flex items-center justify-center">
-            {Array.from({ length: 28 }).map((_, i) => {
-              const angle = (i / 28) * 360;
-              const rad = (angle * Math.PI) / 180;
-              const dist = 100 + (i % 5) * 40;
-              return (
-                <motion.div
-                  key={i}
-                  initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-                  animate={{
-                    opacity: [0, 1, 0],
-                    scale: [0.3, 1.6, 0.4],
-                    x: Math.cos(rad) * dist,
-                    y: Math.sin(rad) * dist,
-                  }}
-                  transition={{ duration: 1.0, ease: "easeInOut" }}
-                  className="absolute text-primary"
-                >
-                  <Sparkles className="w-7 h-7" />
-                </motion.div>
-              );
-            })}
+            {SPARKLE_PARTICLES.map((p, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
+                animate={{
+                  opacity: [0, 1, 0],
+                  scale: [0.3, 1.6, 0.4],
+                  x: p.x,
+                  y: p.y,
+                }}
+                transition={{ duration: 1.0, ease: "easeInOut" }}
+                className="absolute text-primary"
+              >
+                <Sparkles className="w-7 h-7" />
+              </motion.div>
+            ))}
           </div>
         )}
 
-        {/* 4. Birthday Fireworks */}
         {type === 'fireworks' && (
           <div className="relative w-full h-full flex items-center justify-center">
-            {[0, 1, 2].map((fireworkIndex) => (
-              <div key={fireworkIndex} className="absolute">
-                {Array.from({ length: 18 }).map((_, i) => {
-                  const angle = (i / 18) * 360;
-                  const rad = (angle * Math.PI) / 180;
-                  const dist = 150 + fireworkIndex * 35;
-                  return (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, scale: 0, x: (fireworkIndex - 1) * 90, y: (fireworkIndex % 2 === 0 ? 1 : -1) * 45 }}
-                      animate={{
-                        opacity: [0, 1, 0],
-                        scale: [0.5, 1.3, 0.2],
-                        x: (fireworkIndex - 1) * 90 + Math.cos(rad) * dist,
-                        y: (fireworkIndex % 2 === 0 ? 1 : -1) * 45 + Math.sin(rad) * dist,
-                      }}
-                      transition={{ duration: 0.9, delay: fireworkIndex * 0.1, ease: "easeOut" }}
-                      className="absolute w-3 h-3 rounded-full bg-secondary"
-                    />
-                  );
-                })}
+            {FIREWORK_BURSTS.map((burst, burstIdx) => (
+              <div key={burstIdx} className="absolute">
+                {burst.particles.map((p, i) => (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, scale: 0, x: p.baseX, y: p.baseY }}
+                    animate={{
+                      opacity: [0, 1, 0],
+                      scale: [0.5, 1.3, 0.2],
+                      x: p.x,
+                      y: p.y,
+                    }}
+                    transition={{ duration: 0.9, delay: burst.delay, ease: "easeOut" }}
+                    className="absolute w-3 h-3 rounded-full bg-secondary"
+                  />
+                ))}
               </div>
             ))}
           </div>
         )}
 
-        {/* 5. Gift Reveal Animation */}
         {type === 'gift' && (
           <div className="relative w-full h-full flex items-center justify-center">
             <motion.div
@@ -161,7 +169,6 @@ export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = ({
           </div>
         )}
 
-        {/* 6. Birthday Cake Animation */}
         {type === 'cake' && (
           <div className="relative w-full h-full flex items-center justify-center">
             <motion.div
@@ -176,4 +183,6 @@ export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = ({
       </AnimatePresence>
     </div>
   );
-};
+});
+
+EndingAnimationOverlay.displayName = 'EndingAnimationOverlay';
