@@ -22,73 +22,31 @@ const TRAIL = ['💖', '🌸', '✨', '🎀'];
 
 type Bit = { key: number; x: number; y: number; icon: string };
 
-// Envelope: wiggles while waiting, then seal cracks, flap flips, letter rises, hearts burst
+// Simple tilted envelope with gentle wiggle and pulsing seal
 const Envelope = ({ opening, onOpen }: { opening: boolean; onOpen: () => void }) => (
   <motion.div
-    animate={opening ? { y: [0, 14, -6, 40], scale: [1, 0.94, 1.06, 1] } : { y: [0, -10, 0], rotate: [-2, 2, -2] }}
-    transition={opening ? { duration: 2.1, times: [0, 0.1, 0.25, 1] } : { duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-    className="relative mt-24 h-52"
-    style={{ perspective: 900 }}
+    animate={opening ? { y: 0, rotate: 0 } : { y: [0, -10, 0], rotate: [-2, 2, -2] }}
+    transition={opening ? { duration: 0.3 } : { duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+    className="relative h-52 rounded-3xl bg-secondary shadow-premium"
+    style={{ perspective: 800 }}
   >
-    <div className="absolute inset-0 rounded-3xl bg-accent shadow-premium" />
-
     <motion.div
-      className="absolute inset-x-4 top-3 z-10 flex h-44 flex-col items-center rounded-2xl border-2 border-dashed border-primary/50 bg-white pt-5 shadow-soft"
-      animate={opening ? { y: -130, rotate: [0, -4, 3, 0], scale: 1.05 } : { y: 0 }}
-      transition={{ delay: 0.75, duration: 0.9, ease: [0.34, 1.56, 0.64, 1] }}
-    >
-      <span className="text-gradient font-heading text-2xl font-extrabold">Just for you</span>
-      <span className="mt-1 text-3xl">🥺💗</span>
-    </motion.div>
-
-    <div className="absolute inset-0 z-20 rounded-3xl bg-secondary" style={{ clipPath: 'polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%)' }} />
-
-    <motion.div
-      className="absolute inset-x-0 top-0 h-32 origin-top bg-primary"
+      aria-hidden="true"
+      className="absolute inset-x-0 top-0 h-28 origin-top bg-primary"
       style={{ clipPath: 'polygon(0 0, 100% 0, 50% 100%)' }}
-      initial={{ rotateX: 0, zIndex: 30 }}
-      animate={opening ? { rotateX: 180, zIndex: 0 } : {}}
-      transition={{ delay: 0.3, duration: 0.55, ease: 'easeInOut', zIndex: { delay: 0.55, duration: 0 } }}
+      animate={{ rotateX: opening ? 180 : 0 }}
+      transition={{ duration: 0.7 }}
     />
-
     <motion.button
       type="button"
       aria-label="Break the seal and open the envelope"
       onClick={onOpen}
-      whileTap={{ scale: 0.85 }}
-      className="absolute left-1/2 top-32 z-40 -ml-10 -mt-10 h-20 w-20"
+      animate={!opening ? { scale: [1, 1.1, 1] } : { scale: 0, opacity: 0 }}
+      transition={!opening ? { duration: 1.6, repeat: Infinity } : { duration: 0.3 }}
+      className="absolute left-1/2 top-28 -ml-9 -mt-9 flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-dashed border-white/50 bg-accent shadow-premium"
     >
-      {!opening && <span className="absolute inset-0 animate-ping rounded-full bg-accent/40 motion-reduce:hidden" />}
-      {[-1, 1].map((side) => (
-        <motion.span
-          key={side}
-          className="absolute inset-0 flex items-center justify-center rounded-full border-4 border-dashed border-white/50 bg-accent shadow-premium"
-          style={{ clipPath: side < 0 ? 'inset(0 50% 0 0)' : 'inset(0 0 0 50%)' }}
-          animate={opening ? { x: side * 70, y: 90, rotate: side * 140, opacity: 0 } : {}}
-          transition={{ duration: 0.7, ease: 'easeIn' }}
-        >
-          <Heart className="h-9 w-9 fill-white text-white" />
-        </motion.span>
-      ))}
+      <Heart className="h-8 w-8 fill-white text-white" />
     </motion.button>
-
-    {opening &&
-      Array.from({ length: 16 }, (_, i) => {
-        const angle = (i / 16) * Math.PI * 2;
-        const reach = i % 2 ? 190 : 130;
-        return (
-          <motion.span
-            key={i}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-12 z-50 -ml-3 text-2xl"
-            initial={{ opacity: 0, scale: 0 }}
-            animate={{ x: Math.cos(angle) * reach, y: Math.sin(angle) * reach, opacity: [0, 1, 0], scale: 1.4, rotate: i * 40 }}
-            transition={{ delay: 0.85, duration: 1.2, ease: 'easeOut' }}
-          >
-            {TRAIL[i % TRAIL.length]}
-          </motion.span>
-        );
-      })}
   </motion.div>
 );
 
@@ -162,7 +120,7 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
   const openEnvelope = () => {
     if (stage !== 'sealed') return;
     setStage('opening');
-    setTimeout(() => setStage('open'), 2300);
+    setTimeout(() => setStage('open'), 900);
   };
 
   const fail = (message: string) => {
