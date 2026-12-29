@@ -4,143 +4,123 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { UserPlus, Trash2, Key, User as UserIcon, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { UserPlus, Trash2, Key, User as UserIcon, AlertCircle, CheckCircle2, Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { User } from '../types';
 import { auth } from '@/lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { findUserByNameAndPass } from '@/lib/db';
 
-const getFriendlyError = (code: string) => {
-  const domain = window.location.hostname;
-  switch (code) {
-    case 'auth/invalid-email': return 'Enter a valid email address.';
-    case 'auth/user-not-found': return 'No account found for that email.';
-    case 'auth/wrong-password': return 'Incorrect passcode or password.';
-    case 'auth/email-already-in-use': return 'That email is already registered.';
-    case 'auth/weak-password': return 'Passcode is too weak.';
-    case 'auth/invalid-credential': return 'Invalid credentials.';
-    case 'auth/operation-not-allowed': return 'Email sign-in is not enabled in Firebase.';
-    case 'auth/network-request-failed':
-      return `Network request failed. Check your connection or add "${domain}" to Firebase Authorized Domains.`;
-    case 'unavailable':
-      return 'Database is offline. Check your connection or Firebase configuration.';
-    case 'permission-denied':
-      return 'Permission denied by Firestore security rules.';
-    default: return `Sign-in failed (${code}). Try again.`;
-  }
+const errorText = (code?: string) => {
+  if (code === 'auth/network-request-failed') return 'No connection. Check your internet and try again.';
+  if (code === 'auth/invalid-email') return 'That email doesn’t look right.';
+  if (code === 'auth/invalid-credential') return 'Email or passcode doesn’t match.';
+  return 'Couldn’t sign in. Please try again.';
 };
 
-export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void }) => {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [pass, setPass] = useState('');
-  const [adminPass, setAdminPass] = useState('');
-  const [error, setError] = useState('');
-  const [isAdminMode, setIsAdminMode] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+const field = 'stitched-input !rounded-full h-14 px-5 text-center text-base font-semibold';
 
-  const handleLogin = async () => {
+export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void }) => {
+  const [admin, setAdmin] = useState(false);
+  const [id, setId] = useState('');
+  const [pass, setPass] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError('');
-    setIsLoading(true);
+    if (!id.trim() || !pass) {
+      setError(admin ? 'Enter your email and passcode.' : 'Enter your name and secret code.');
+      return;
+    }
+    setBusy(true);
     try {
-      if (isAdminMode) {
-        if (!email || !adminPass) {
-          setError('Email and admin passcode are required.');
-          setIsLoading(false);
-          return;
-        }
-        await signInWithEmailAndPassword(auth, email, adminPass);
+      if (admin) {
+        await signInWithEmailAndPassword(auth, id.trim(), pass);
       } else {
-        if (!name || !pass) {
-          setError('Username and passcode are required.');
-          setIsLoading(false);
-          return;
-        }
-        const user = await findUserByNameAndPass(name, pass);
-        if (user) {
-          onUserLogin(user);
-        } else {
-          setError('Invalid username or passcode.');
-        }
+        const user = await findUserByNameAndPass(id.trim(), pass);
+        if (user) onUserLogin(user);
+        else setError('Hmm, that code doesn’t open this note. Try again 🥺');
       }
-    } catch (e: any) {
-      setError(getFriendlyError(e.code));
+    } catch (err: any) {
+      setError(errorText(err?.code));
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
-  return (
-    <div className="relative z-10 w-full flex flex-col items-center justify-center p-4">
-      <div className="bg-white p-[31.8px] rounded-[23.85px] shadow-soft border border-[#f0cbd6] w-full max-w-[381.7px] mx-auto shrink-0 space-y-6">
-        <div className="text-center space-y-2">
-            <h1 className="text-3xl font-heading font-extrabold text-[#b83254]">{isAdminMode ? 'Admin login' : 'Sign in'}</h1>
-            <p className="text-[#5a3a42] text-sm font-medium">{isAdminMode ? 'Manage accounts and sequences.' : 'Welcome back, cupcake! 🧁'}</p>
-        </div>
+  const switchMode = () => {
+    setAdmin(!admin);
+    setId('');
+    setPass('');
+    setError('');
+  };
 
-        <form
-          className="space-y-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleLogin();
-          }}
-        >
-          {isAdminMode ? (
-            <>
-              <div className="space-y-1.5">
-                <label htmlFor="admin-email" className="block text-sm font-semibold text-[#4a2e35]">Admin email</label>
-                <Input id="admin-email" type="email" name="email" autoComplete="email" spellCheck={false} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} className="rounded-2xl h-12 w-full" />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="admin-passcode" className="block text-sm font-semibold text-[#4a2e35]">Admin passcode</label>
-                <Input id="admin-passcode" type="password" name="password" autoComplete="current-password" placeholder="Enter your passcode" value={adminPass} onChange={e => setAdminPass(e.target.value)} className="rounded-2xl h-12 w-full" />
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <label htmlFor="login-username" className="block text-sm font-semibold text-[#4a2e35]">Username</label>
-                <Input id="login-username" name="username" autoComplete="username" spellCheck={false} placeholder="Enter your username" value={name} onChange={e => setName(e.target.value)} className="rounded-2xl h-12 w-full" />
-              </div>
-              <div className="space-y-1.5">
-                <label htmlFor="login-passcode" className="block text-sm font-semibold text-[#4a2e35]">Passcode</label>
-                <Input id="login-passcode" type="password" name="passcode" autoComplete="current-password" placeholder="Enter your passcode" value={pass} onChange={e => setPass(e.target.value)} className="rounded-2xl h-12 w-full" />
-              </div>
-            </>
-          )}
+  return (
+    <main className="relative z-10 w-full max-w-sm px-5 pt-10 pb-8">
+      {/* Same heart tile as the loading screen, pinned like a seal */}
+      <motion.div
+        aria-hidden="true"
+        animate={{ y: [0, -5, 0] }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        className="relative z-10 mx-auto -mb-10 flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-dashed border-white/60 bg-primary shadow-soft"
+      >
+        <Heart className="h-10 w-10 fill-white text-white" />
+      </motion.div>
+
+      <div className="scrapbook-card !px-6 !pt-16 !pb-6 text-center">
+        <h1 className="text-gradient text-3xl font-heading font-extrabold">
+          {admin ? 'Keeper’s key' : 'A little note for you'}
+        </h1>
+        <p className="mx-auto mt-2 font-semibold text-muted-foreground">
+          {admin ? 'Sign in to create and edit notes.' : 'Tell me it’s really you, cutie 💌'}
+        </p>
+
+        <form onSubmit={submit} className="mt-7 space-y-3" noValidate>
+          <Input
+            aria-label={admin ? 'Admin email' : 'Your name'}
+            placeholder={admin ? 'Admin email' : 'Your name'}
+            type={admin ? 'email' : 'text'}
+            autoComplete={admin ? 'email' : 'username'}
+            autoCapitalize="none"
+            spellCheck={false}
+            value={id}
+            onChange={(e) => setId(e.target.value)}
+            className={field}
+          />
+          <Input
+            aria-label={admin ? 'Admin passcode' : 'Secret code'}
+            placeholder={admin ? 'Admin passcode' : 'Secret code'}
+            type="password"
+            autoComplete="current-password"
+            value={pass}
+            onChange={(e) => setPass(e.target.value)}
+            className={field}
+          />
 
           {error && (
-            <div
-              role="alert"
-              className="bg-[#fff0f3] border border-[#e8a5b5] p-3 rounded-2xl flex items-center gap-2.5 text-[#9e1c3b] text-sm font-bold break-words"
-            >
-              <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
+            <p role="alert" className="mx-auto text-sm font-bold text-accent">{error}</p>
           )}
-          
+
           <Button
             type="submit"
-            className="w-full rounded-2xl h-12 font-bold text-lg shadow-premium text-white bg-gradient-to-r from-[#b83254] to-[#cc3b60] hover:from-[#a32848] hover:to-[#b83254] border-none active:translate-y-0 transition-colors duration-150"
-            disabled={isLoading}
+            disabled={busy}
+            className="pill-button bg-premium-gradient !rounded-full h-14 w-full text-lg font-bold"
           >
-            {isLoading ? 'Signing in… ✨' : (isAdminMode ? 'Admin Login 🎀' : 'Sign in 💖')}
+            {busy ? 'Opening… ✨' : admin ? 'Sign in 🎀' : 'Open my note 💖'}
           </Button>
-
-          <button
-            type="button"
-            className="w-full text-center text-[#a82d4d] text-sm font-bold hover:text-[#86213c] underline underline-offset-4 transition-colors pt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#c23055] rounded-lg"
-            onClick={() => {
-              setIsAdminMode(!isAdminMode);
-              setError('');
-            }}
-          >
-            {isAdminMode ? 'Back to user login' : 'Admin login'}
-          </button>
         </form>
+
+        <button
+          type="button"
+          onClick={switchMode}
+          className="mt-4 min-h-11 rounded-full px-4 text-sm font-bold text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        >
+          {admin ? 'Back to my note' : 'Admin login'}
+        </button>
       </div>
-    </div>
+    </main>
   );
 };
 
