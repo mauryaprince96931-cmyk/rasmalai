@@ -73,7 +73,7 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
 
   return (
     <div className="relative z-10 w-full flex flex-col items-center justify-center p-4">
-      <div className="bg-white p-8 rounded-3xl shadow-soft border border-[#f0cbd6] w-full max-w-[384px] mx-auto shrink-0 space-y-6">
+      <div className="bg-white p-[31.8px] rounded-[23.85px] shadow-soft border border-[#f0cbd6] w-full max-w-[381.7px] mx-auto shrink-0 space-y-6">
         <div className="text-center space-y-2">
             <h1 className="text-3xl font-heading font-extrabold text-[#b83254]">{isAdminMode ? 'Admin login' : 'Sign in'}</h1>
             <p className="text-[#5a3a42] text-sm font-medium">{isAdminMode ? 'Manage accounts and sequences.' : 'Welcome back, cupcake! 🧁'}</p>
