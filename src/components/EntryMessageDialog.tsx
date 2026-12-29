@@ -39,7 +39,7 @@ export const EntryMessageDialog: React.FC<EntryMessageDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent 
-        className="sm:max-w-[450px] rounded-[32px] border-none bg-white p-8 shadow-soft overscroll-contain"
+        className="sm:max-w-[450px] rounded-[28px] sm:rounded-[32px] border-none bg-white p-5 sm:p-8 shadow-soft overscroll-contain"
       >
         <DialogTitle className="text-2xl font-heading font-extrabold text-[#5A3E3B]">Entry screen settings 💖</DialogTitle>
         <div className="space-y-6 pt-6">
