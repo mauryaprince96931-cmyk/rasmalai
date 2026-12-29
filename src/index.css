@@ -27,15 +27,15 @@
   --color-bg-soft: #fae9d7;
   --color-text-dark: #5a3a42;
   --color-text-primary: #5a3a42;
-  --color-text-secondary: rgba(90, 58, 66, 0.68);
-  --color-text-placeholder: rgba(90, 58, 66, 0.45);
+  --color-text-secondary: rgba(90, 58, 66, 0.80);
+  --color-text-placeholder: #6b4d55;
   --color-white: #ffffff;
   --color-card: rgba(255, 255, 255, 0.78);
   --color-card-foreground: #5a3a42;
   --color-popover: rgba(255, 255, 255, 0.92);
   --color-popover-foreground: #5a3a42;
   --color-muted: #fae9d7;
-  --color-muted-foreground: rgba(90, 58, 66, 0.68);
+  --color-muted-foreground: rgba(90, 58, 66, 0.80);
   --color-border: rgba(90, 58, 66, 0.14);
   --color-input: #fae9d7;
   --color-ring: #f7a0b8;
@@ -85,8 +85,8 @@
     --white: #ffffff;
     --text-dark: #5a3a42;
     --text-primary: #5a3a42;
-    --text-secondary: rgba(90, 58, 66, 0.68);
-    --text-placeholder: rgba(90, 58, 66, 0.45);
+    --text-secondary: rgba(90, 58, 66, 0.80);
+    --text-placeholder: #6b4d55;
     --primary-rgb: 247, 160, 184;
 
     --background: var(--bg-main);
