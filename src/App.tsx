@@ -1237,7 +1237,7 @@ export default function App() {
 
   if (mode === 'login') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-text-dark relative overflow-hidden">
+      <div className="fixed inset-0 w-full flex flex-col items-center justify-center bg-background text-text-dark overflow-x-hidden overflow-y-auto overscroll-none">
         <FloatingElements isBuilder={false} />
         <LoginScreen onUserLogin={handleUserLogin} />
         <VersionTag />

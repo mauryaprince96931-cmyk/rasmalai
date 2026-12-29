@@ -72,24 +72,12 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
   };
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-[#fdf2f5] p-4">
-      <div className="bg-white p-8 rounded-3xl shadow-soft border border-[#f0cbd6] max-w-sm w-full space-y-6">
+    <div className="relative z-10 w-full flex flex-col items-center justify-center p-4">
+      <div className="bg-white p-8 rounded-3xl shadow-soft border border-[#f0cbd6] w-full max-w-[384px] mx-auto shrink-0 space-y-6">
         <div className="text-center space-y-2">
             <h1 className="text-3xl font-heading font-extrabold text-[#b83254]">{isAdminMode ? 'Admin login' : 'Sign in'}</h1>
             <p className="text-[#5a3a42] text-sm font-medium">{isAdminMode ? 'Manage accounts and sequences.' : 'Welcome back, cupcake! 🧁'}</p>
         </div>
-
-        {error && (
-            <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                role="alert"
-                className="bg-[#fff0f3] border border-[#e8a5b5] p-3 rounded-2xl flex items-center gap-3 text-[#9e1c3b] text-sm font-bold"
-            >
-                <AlertCircle className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
-                {error}
-            </motion.div>
-        )}
 
         <form
           className="space-y-4"
@@ -102,29 +90,39 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
             <>
               <div className="space-y-1.5">
                 <label htmlFor="admin-email" className="block text-sm font-semibold text-[#4a2e35]">Admin email</label>
-                <Input id="admin-email" type="email" name="email" autoComplete="email" spellCheck={false} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} className="rounded-2xl h-12" />
+                <Input id="admin-email" type="email" name="email" autoComplete="email" spellCheck={false} placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} className="rounded-2xl h-12 w-full" />
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="admin-passcode" className="block text-sm font-semibold text-[#4a2e35]">Admin passcode</label>
-                <Input id="admin-passcode" type="password" name="password" autoComplete="current-password" placeholder="Enter your passcode" value={adminPass} onChange={e => setAdminPass(e.target.value)} className="rounded-2xl h-12" />
+                <Input id="admin-passcode" type="password" name="password" autoComplete="current-password" placeholder="Enter your passcode" value={adminPass} onChange={e => setAdminPass(e.target.value)} className="rounded-2xl h-12 w-full" />
               </div>
             </>
           ) : (
             <>
               <div className="space-y-1.5">
                 <label htmlFor="login-username" className="block text-sm font-semibold text-[#4a2e35]">Username</label>
-                <Input id="login-username" name="username" autoComplete="username" spellCheck={false} placeholder="Enter your username" value={name} onChange={e => setName(e.target.value)} className="rounded-2xl h-12" />
+                <Input id="login-username" name="username" autoComplete="username" spellCheck={false} placeholder="Enter your username" value={name} onChange={e => setName(e.target.value)} className="rounded-2xl h-12 w-full" />
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="login-passcode" className="block text-sm font-semibold text-[#4a2e35]">Passcode</label>
-                <Input id="login-passcode" type="password" name="passcode" autoComplete="current-password" placeholder="Enter your passcode" value={pass} onChange={e => setPass(e.target.value)} className="rounded-2xl h-12" />
+                <Input id="login-passcode" type="password" name="passcode" autoComplete="current-password" placeholder="Enter your passcode" value={pass} onChange={e => setPass(e.target.value)} className="rounded-2xl h-12 w-full" />
               </div>
             </>
+          )}
+
+          {error && (
+            <div
+              role="alert"
+              className="bg-[#fff0f3] border border-[#e8a5b5] p-3 rounded-2xl flex items-center gap-2.5 text-[#9e1c3b] text-sm font-bold break-words"
+            >
+              <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
           )}
           
           <Button
             type="submit"
-            className="w-full rounded-2xl h-12 font-bold text-lg shadow-premium text-white bg-gradient-to-r from-[#b83254] to-[#cc3b60] hover:from-[#a32848] hover:to-[#b83254] border-none transition-[filter,transform,background-color] duration-200"
+            className="w-full rounded-2xl h-12 font-bold text-lg shadow-premium text-white bg-gradient-to-r from-[#b83254] to-[#cc3b60] hover:from-[#a32848] hover:to-[#b83254] border-none active:translate-y-0 transition-colors duration-150"
             disabled={isLoading}
           >
             {isLoading ? 'Signing in… ✨' : (isAdminMode ? 'Admin Login 🎀' : 'Sign in 💖')}
