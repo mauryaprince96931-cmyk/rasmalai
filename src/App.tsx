@@ -614,26 +614,45 @@ export default function App() {
   const [nullModeBlasts, setNullModeBlasts] = useState<Record<string, boolean>>({});
   const [nullModeScales, setNullModeScales] = useState<Record<string, number>>({});
   const viewerContainerRef = useRef<HTMLDivElement>(null);
+  const nullModeLastMoveRef = useRef<Record<string, number>>({});
+  const nullModeTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const nullModeBlastTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   const playSoundWithMode = (type: string, options?: { forceBuilder?: boolean }) => {
     playSound(type, { mode: mode === 'viewer' ? 'viewer' : 'builder', forceBuilderSound: options?.forceBuilder });
   };
 
   // Null handlers
-  const handleNullModeMove = (optionId: string) => {
-    if (!viewerContainerRef.current) return;
+  const handleNullModeMove = (optionId: string, force = false) => {
+    if (!viewerContainerRef.current || nullModeBlasts[optionId]) return;
+    const now = Date.now();
+    if (!force && now - (nullModeLastMoveRef.current[optionId] || 0) < 160) return;
+    nullModeLastMoveRef.current[optionId] = now;
+
     const rect = viewerContainerRef.current.getBoundingClientRect();
-    const newX = (Math.random() - 0.5) * rect.width * 0.6;
-    const newY = (Math.random() - 0.5) * 60;
-    setNullModePositions(prev => ({ 
-      ...prev, 
-      [optionId]: { x: newX, y: newY } 
-    }));
+    const maxX = Math.max(48, Math.min(140, rect.width * 0.36));
+    const maxY = 56;
+    const prev = nullModePositions[optionId] || { x: 0, y: 0 };
+
+    // Guarantee a noticeable, playful jump away from the previous spot
+    let newX = 0;
+    let newY = 0;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      newX = (Math.random() - 0.5) * 2 * maxX;
+      newY = (Math.random() - 0.5) * 2 * maxY;
+      if (Math.hypot(newX - prev.x, newY - prev.y) >= 48) break;
+    }
+
+    setNullModePositions(p => ({ ...p, [optionId]: { x: Math.round(newX), y: Math.round(newY) } }));
     playSoundWithMode('pop');
-    setNullModeScales(prev => ({ ...prev, [optionId]: 0.85 }));
-    setTimeout(() => {
-      setNullModeScales(prev => ({ ...prev, [optionId]: 1 }));
-    }, 150);
+
+    if (nullModeTimersRef.current[optionId]) {
+      clearTimeout(nullModeTimersRef.current[optionId]);
+    }
+    setNullModeScales(p => ({ ...p, [optionId]: 0.9 }));
+    nullModeTimersRef.current[optionId] = setTimeout(() => {
+      setNullModeScales(p => ({ ...p, [optionId]: 1 }));
+    }, 120);
   };
 
   const hasUserEdited = useRef(false);
@@ -1166,21 +1185,25 @@ export default function App() {
     
     // NULL logic for wrong answers
     if (!finalActiveOption.isCorrect && finalActiveOption.nullModeEnabled) {
+      if (nullModeBlasts[option.id]) return;
       const currentClicks = (nullModeClicks[option.id] || 0) + 1;
       
       if (currentClicks >= 5) {
         setNullModeBlasts(prev => ({ ...prev, [option.id]: true }));
-        
-        setTimeout(() => {
+        if (nullModeBlastTimersRef.current[option.id]) {
+          clearTimeout(nullModeBlastTimersRef.current[option.id]);
+        }
+        nullModeBlastTimersRef.current[option.id] = setTimeout(() => {
           setNullModeClicks(prev => ({ ...prev, [option.id]: 0 }));
           setNullModePositions(prev => ({ ...prev, [option.id]: { x: 0, y: 0 } }));
+          setNullModeScales(prev => ({ ...prev, [option.id]: 1 }));
           setNullModeBlasts(prev => ({ ...prev, [option.id]: false }));
-        }, 1000);
+        }, 900);
         return;
       }
 
       setNullModeClicks(prev => ({ ...prev, [option.id]: currentClicks }));
-      handleNullModeMove(option.id);
+      handleNullModeMove(option.id, true);
       return;
     }
 
@@ -1723,7 +1746,7 @@ export default function App() {
                       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                       className="w-full max-w-lg"
                     >
-                      <Card className="scrapbook-card relative overflow-hidden py-10 px-8 md:px-12 space-y-8 shadow-premium">
+                      <Card className="scrapbook-card relative py-10 px-8 md:px-12 space-y-8 shadow-premium">
                         <h2 className="text-3xl font-heading font-extrabold text-gradient leading-snug text-balance">{currentStatement.text}</h2>
                         <div ref={viewerContainerRef} className="flex flex-col gap-4 relative">
                           {currentStatement.options.map((opt) => {
@@ -1745,63 +1768,77 @@ export default function App() {
                             return (
                               <motion.div
                                 key={opt.id}
-                                onMouseEnter={displayedOpt.nullModeEnabled && !displayedOpt.isCorrect ? () => handleNullModeMove(opt.id) : undefined}
-                                onTouchStart={displayedOpt.nullModeEnabled && !displayedOpt.isCorrect ? () => handleNullModeMove(opt.id) : undefined}
-                                animate={{ 
-                                  x: displayedOpt.nullModeEnabled ? pos.x : 0, 
+                                onMouseEnter={displayedOpt.nullModeEnabled && !displayedOpt.isCorrect && !isBlasting ? () => handleNullModeMove(opt.id) : undefined}
+                                animate={{
+                                  x: displayedOpt.nullModeEnabled ? pos.x : 0,
                                   y: displayedOpt.nullModeEnabled ? pos.y : 0,
-                                  scale: isBlasting ? [1, 1.2, 0] : (nullModeScales[opt.id] || 1),
-                                  opacity: isBlasting ? [1, 1, 0] : 1
                                 }}
                                 transition={{
-                                  x: displayedOpt.nullModeEnabled ? { type: "spring", damping: 8, stiffness: 120 } : { duration: 0 },
-                                  y: displayedOpt.nullModeEnabled ? { type: "spring", damping: 8, stiffness: 120 } : { duration: 0 },
-                                  scale: isBlasting ? { duration: 0.8, ease: "easeOut" } : { type: "spring", damping: 10, stiffness: 200 },
-                                  opacity: { duration: 0.8, ease: "easeOut" }
+                                  type: "spring",
+                                  stiffness: 260,
+                                  damping: 20,
+                                  mass: 0.7,
                                 }}
+                                style={{ willChange: displayedOpt.nullModeEnabled ? 'transform' : undefined }}
                                 className="relative"
                               >
-                                {isBlasting && (
-                                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">
-                                    {BLAST_OFFSETS.map((offset, i) => (
-                                      <motion.span
-                                        key={i}
-                                        initial={{ opacity: 1, scale: 0, x: 0, y: 0 }}
-                                        animate={{ 
-                                          opacity: 0, 
-                                          scale: 1.5, 
-                                          x: offset.x, 
-                                          y: offset.y 
-                                        }}
-                                        transition={{ duration: 0.8, ease: "easeOut" }}
-                                        className="text-2xl"
-                                      >
-                                        {['💨', '✨', '🎀', '🧸'][i % 4]}
-                                      </motion.span>
-                                    ))}
-                                  </div>
-                                )}
-                                <Button 
-                                  onClick={(e) => handleOptionSelect(opt, e)} 
-                                  className={cn(
-                                    "option-btn group/opt relative w-full min-h-[60px] text-lg border border-secondary/20 transition-[transform,box-shadow,background-color] hover:shadow-premium hover:-translate-y-0.5",
-                                    glitchTargetId === opt.id && isGlitching && "glitch-lite"
+                                <AnimatePresence>
+                                  {isBlasting && (
+                                    <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center" aria-hidden="true">
+                                      {BLAST_OFFSETS.map((offset, i) => (
+                                        <motion.span
+                                          key={i}
+                                          initial={{ opacity: 1, scale: 0.3, x: 0, y: 0, rotate: 0 }}
+                                          animate={{
+                                            opacity: [1, 1, 0],
+                                            scale: [0.3, 1.35, 0.9],
+                                            x: offset.x,
+                                            y: offset.y,
+                                            rotate: (i % 2 === 0 ? 1 : -1) * 45,
+                                          }}
+                                          transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+                                          className="absolute text-2xl select-none"
+                                        >
+                                          {['💨', '✨', '🎀', '🧸'][i % 4]}
+                                        </motion.span>
+                                      ))}
+                                    </div>
                                   )}
+                                </AnimatePresence>
+                                <motion.div
+                                  animate={{
+                                    scale: isBlasting ? [1, 1.12, 0] : (nullModeScales[opt.id] || 1),
+                                    opacity: isBlasting ? [1, 1, 0] : 1,
+                                  }}
+                                  transition={
+                                    isBlasting
+                                      ? { duration: 0.55, times: [0, 0.25, 1], ease: [0.22, 1, 0.36, 1] }
+                                      : { type: "spring", stiffness: 320, damping: 22 }
+                                  }
+                                  style={{ pointerEvents: isBlasting ? 'none' : 'auto' }}
                                 >
-                                  <AnimatePresence mode="wait">
-                                    <motion.span
-                                      key={displayedOpt.text}
-                                      initial={{ opacity: 0, scale: 0.94 }}
-                                      animate={{ opacity: 1, scale: 1 }}
-                                      exit={{ opacity: 0, scale: 1.06 }}
-                                      transition={{ duration: 0.15, ease: "easeOut" }}
-                                      className="flex items-center justify-center gap-2 w-full h-full"
-                                    >
-                                      <span>{displayedOpt.text}</span>
-                                      <Sparkles className="w-4 h-4 text-primary opacity-0 group-hover/opt:opacity-70 transition-opacity shrink-0" aria-hidden="true" />
-                                    </motion.span>
-                                  </AnimatePresence>
-                                </Button>
+                                  <Button 
+                                    onClick={(e) => handleOptionSelect(opt, e)} 
+                                    className={cn(
+                                      "option-btn group/opt relative w-full min-h-[60px] text-lg border border-secondary/20 transition-[box-shadow,background-color] hover:shadow-premium",
+                                      glitchTargetId === opt.id && isGlitching && "glitch-lite"
+                                    )}
+                                  >
+                                    <AnimatePresence mode="wait">
+                                      <motion.span
+                                        key={displayedOpt.text}
+                                        initial={{ opacity: 0, scale: 0.94 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 1.06 }}
+                                        transition={{ duration: 0.15, ease: "easeOut" }}
+                                        className="flex items-center justify-center gap-2 w-full h-full"
+                                      >
+                                        <span>{displayedOpt.text}</span>
+                                        <Sparkles className="w-4 h-4 text-primary opacity-0 group-hover/opt:opacity-70 transition-opacity shrink-0" aria-hidden="true" />
+                                      </motion.span>
+                                    </AnimatePresence>
+                                  </Button>
+                                </motion.div>
                               </motion.div>
                             );
                           })}
