@@ -65,7 +65,7 @@ export const EndingMessageDialog: React.FC<EndingMessageDialogProps> = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent 
-        className="sm:max-w-[550px] rounded-[28px] sm:rounded-[32px] border-none bg-white p-5 sm:p-8 shadow-soft max-h-[85dvh] overflow-y-auto overscroll-contain custom-scrollbar"
+        className="sm:max-w-[550px] rounded-[32px] border-none bg-white p-8 shadow-soft max-h-[85vh] overflow-y-auto custom-scrollbar"
         style={{ willChange: 'transform, opacity' }}
       >
         <DialogTitle className="text-2xl font-heading font-extrabold text-[#5A3E3B]">Endings manager 💖</DialogTitle>

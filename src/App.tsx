@@ -100,7 +100,7 @@ import { ValidationError, User, Statement, Ending, Option, EntryMessage } from '
 import pkg from '../package.json';
 
 const VersionTag = React.memo(() => (
-  <span className="fixed bottom-[calc(10px+env(safe-area-inset-bottom,0px))] right-3.5 pointer-events-none select-none text-[10px] font-bold tracking-wider text-text-secondary/50 z-40">
+  <span className="fixed bottom-2.5 right-3.5 pointer-events-none select-none text-[10px] font-bold tracking-wider text-text-secondary/50 z-40">
     v{pkg.version}
   </span>
 ));
@@ -141,7 +141,7 @@ const SortableItem = ({ id, children }: SortableItemProps) => {
       <div 
         {...attributes} 
         {...listeners} 
-        className="absolute left-0 md:-left-8 top-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing p-2 hover:bg-primary/10 rounded-full transition-opacity duration-150 opacity-50 md:opacity-0 md:group-hover:opacity-100 z-20"
+        className="absolute -left-2 md:-left-8 top-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing p-2 hover:bg-primary/10 rounded-full transition-opacity duration-150 opacity-0 group-hover:opacity-100 z-20"
       >
         <GripVertical className="w-5 h-5 text-muted-foreground" />
       </div>
@@ -1237,7 +1237,7 @@ export default function App() {
 
   if (mode === 'login') {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center bg-background text-text-dark relative overflow-hidden">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background text-text-dark relative overflow-hidden">
         <FloatingElements isBuilder={false} />
         <LoginScreen onUserLogin={handleUserLogin} />
         <VersionTag />
@@ -1247,7 +1247,7 @@ export default function App() {
 
   if (mode === 'admin') {
     return (
-      <div className="min-h-dvh bg-background text-text-dark relative overflow-hidden flex flex-col">
+      <div className="min-h-screen bg-background text-text-dark relative overflow-hidden flex flex-col">
         <FloatingElements isBuilder={true} />
         <div className="flex justify-between items-center p-6 border-b border-secondary/20 bg-white/50 backdrop-blur-md">
            <h1 className="text-xl font-bold font-heading text-[#b83254]">Cute Admin</h1>
@@ -1265,7 +1265,7 @@ export default function App() {
     return (
       <div 
         className={cn(
-          "min-h-dvh flex flex-col items-center justify-center relative overflow-hidden transition-[opacity,transform] duration-300 ease-out",
+          "min-h-screen flex flex-col items-center justify-center relative overflow-hidden transition-[opacity,transform] duration-300 ease-out",
           (isExitingLoading && dataLoaded) ? "opacity-0 scale-95" : "opacity-100 scale-100"
         )}
       >
@@ -1350,13 +1350,13 @@ export default function App() {
   }
 
   return (
-    <div className={cn("min-h-dvh relative overflow-x-clip bg-background", mode === 'builder' && "admin-mode")}>
+    <div className={cn("min-h-screen relative overflow-x-clip bg-background", mode === 'builder' && "admin-mode")}>
       <div className="bg-animation-layer fixed inset-0 pointer-events-none" id="bg-animation-layer" />
       <div className="relative z-10 p-4 md:p-8 pb-24 flex flex-col items-center">
         <FloatingElements isBuilder={mode === 'builder'} />
         
         {/* Header Controls */}
-        <div className="fixed top-[calc(1rem+env(safe-area-inset-top,0px))] left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex justify-between items-center z-[5000]">
+        <div className="fixed top-6 left-6 right-6 flex justify-between items-center z-[5000]">
           <div className="flex bg-white/80 backdrop-blur-sm p-1.5 rounded-full shadow-premium border border-primary/20">
             <Button variant="ghost" size="icon" onClick={toggleSound} className="w-10 h-10 rounded-full text-[#b83254]">
               {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
@@ -1702,7 +1702,7 @@ export default function App() {
                       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                       className="relative w-full max-w-xl"
                     >
-                      <Card className="scrapbook-card relative overflow-hidden py-8 sm:py-12 px-5 sm:px-8 md:px-12 text-center space-y-6 shadow-premium">
+                      <Card className="scrapbook-card relative overflow-hidden py-12 px-8 md:px-12 text-center space-y-6 shadow-premium">
                         <div className="space-y-3">
                           <h1 className="text-4xl md:text-5xl font-heading font-extrabold text-gradient leading-tight text-balance">{currentEndingDisplay?.title || ending.title}</h1>
                           <p className="text-xl md:text-2xl font-bold opacity-80 leading-relaxed">{currentEndingDisplay?.subtitle || ending.subtitle}</p>
@@ -1723,7 +1723,7 @@ export default function App() {
                       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
                       className="w-full max-w-lg"
                     >
-                      <Card className="scrapbook-card relative overflow-hidden py-8 sm:py-10 px-5 sm:px-8 md:px-12 space-y-6 sm:space-y-8 shadow-premium">
+                      <Card className="scrapbook-card relative overflow-hidden py-10 px-8 md:px-12 space-y-8 shadow-premium">
                         <h2 className="text-3xl font-heading font-extrabold text-gradient leading-snug text-balance">{currentStatement.text}</h2>
                         <div ref={viewerContainerRef} className="flex flex-col gap-4 relative">
                           {currentStatement.options.map((opt) => {
@@ -1820,12 +1820,12 @@ export default function App() {
       <AnimatePresence>
         {mode === 'builder' && (
           <>
-            <motion.div initial={{ y: 50 }} animate={{ y: 0 }} exit={{ y: 50 }} className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,16px))] left-4 sm:left-6 flex bg-white/90 backdrop-blur-md p-1.5 rounded-full shadow-premium border border-primary/20 z-[5000]">
+            <motion.div initial={{ y: 50 }} animate={{ y: 0 }} exit={{ y: 50 }} className="fixed bottom-[calc(20px+env(safe-area-inset-bottom,24px))] left-6 flex bg-white/90 backdrop-blur-md p-1.5 rounded-full shadow-premium border border-primary/20 z-[5000]">
                 <Button variant={builderView === 'LIST' ? 'secondary' : 'ghost'} onClick={() => setBuilderView('LIST')} className={cn("rounded-full px-6", builderView === 'LIST' && "bg-premium-gradient text-white")}>List</Button>
                 <Button variant={builderView === 'FLOW' ? 'secondary' : 'ghost'} onClick={() => setBuilderView('FLOW')} className={cn("rounded-full px-6", builderView === 'FLOW' && "bg-premium-gradient text-white")}>Flow</Button>
             </motion.div>
             {builderView === 'LIST' && (
-                <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} onClick={addStatement} aria-label="Add statement" className="fixed bottom-[calc(16px+env(safe-area-inset-bottom,16px))] right-4 sm:right-6 w-14 h-14 sm:w-16 sm:h-16 bg-premium-gradient rounded-full shadow-premium flex items-center justify-center z-[5000] text-white">
+                <motion.button initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} onClick={addStatement} className="fixed bottom-[calc(20px+env(safe-area-inset-bottom,24px))] right-6 w-16 h-16 bg-premium-gradient rounded-full shadow-premium flex items-center justify-center z-[5000] text-white">
                 <PlusIcon className="w-8 h-8" />
                 </motion.button>
             )}
@@ -1844,7 +1844,7 @@ export default function App() {
 
       {/* Modals */}
       <Dialog open={showWrongPopup} onOpenChange={setShowWrongPopup}>
-        <DialogContent className="sm:max-w-[400px] rounded-[28px] sm:rounded-[32px] border-4 border-white bg-[#FFF5F7] p-6 sm:p-10 text-center shadow-xl">
+        <DialogContent className="sm:max-w-[400px] rounded-[32px] border-4 border-white bg-[#FFF5F7] p-12 text-center shadow-xl">
           <DialogTitle className="sr-only">Try Again</DialogTitle>
           <DialogDescription className="sr-only">The selected option was incorrect.</DialogDescription>
           <motion.div
@@ -1946,7 +1946,7 @@ export default function App() {
         </DialogContent>
       </Dialog>
 
-      <footer className="fixed bottom-[calc(12px+env(safe-area-inset-bottom,0px))] left-0 right-0 pointer-events-none flex justify-center opacity-40 text-[10px] font-bold uppercase tracking-widest z-0">
+      <footer className="fixed bottom-4 left-0 right-0 pointer-events-none flex justify-center opacity-40 text-[10px] font-bold uppercase tracking-widest z-0">
         Made with 💖 for cuties
       </footer>
       <VersionTag />
