@@ -28,7 +28,7 @@
   --color-text-dark: #5a3a42;
   --color-text-primary: #5a3a42;
   --color-text-secondary: rgba(90, 58, 66, 0.80);
-  --color-text-placeholder: #6b4d55;
+  --color-text-placeholder: rgba(90, 58, 66, 0.45);
   --color-white: #ffffff;
   --color-card: rgba(255, 255, 255, 0.78);
   --color-card-foreground: #5a3a42;
@@ -86,7 +86,7 @@
     --text-dark: #5a3a42;
     --text-primary: #5a3a42;
     --text-secondary: rgba(90, 58, 66, 0.80);
-    --text-placeholder: #6b4d55;
+    --text-placeholder: rgba(90, 58, 66, 0.45);
     --primary-rgb: 247, 160, 184;
 
     --background: var(--bg-main);
@@ -106,6 +106,10 @@
     --input: var(--bg-soft);
     --ring: var(--primary);
     --radius: 20px;
+  }
+
+  html {
+    color-scheme: light;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -174,12 +178,24 @@
 
   input, textarea {
     background-color: #ffffff;
-    color: var(--text-primary);
+    color: #3d232a;
+    -webkit-text-fill-color: #3d232a;
+    caret-color: #b83254;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px #fffafc inset;
+    -webkit-text-fill-color: #3d232a;
+    color: #3d232a;
   }
 
   input::placeholder, textarea::placeholder {
     color: var(--text-placeholder);
-    opacity: 1;
+    -webkit-text-fill-color: var(--text-placeholder);
+    opacity: 0.65;
   }
 }
 
