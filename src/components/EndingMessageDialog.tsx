@@ -72,7 +72,7 @@ export const EndingMessageDialog: React.FC<EndingMessageDialogProps> = ({
         <div className="space-y-8 pt-6">
           
           <div className="space-y-4 bg-primary/5 p-5 rounded-2xl border border-primary/20">
-            <h3 className="font-bold text-lg text-primary tracking-tight">Default ending</h3>
+            <h3 className="font-bold text-lg text-[#b83254] tracking-tight">Default ending</h3>
             <p className="text-xs text-muted-foreground font-semibold">Shown when an option ends the sequence without a specific ending.</p>
             <div className="space-y-3">
               <div>

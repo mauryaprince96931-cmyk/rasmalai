@@ -1250,7 +1250,7 @@ export default function App() {
       <div className="min-h-screen bg-background text-text-dark relative overflow-hidden flex flex-col">
         <FloatingElements isBuilder={true} />
         <div className="flex justify-between items-center p-6 border-b border-secondary/20 bg-white/50 backdrop-blur-md">
-           <h1 className="text-xl font-bold font-heading text-primary">Cute Admin</h1>
+           <h1 className="text-xl font-bold font-heading text-[#b83254]">Cute Admin</h1>
            <Button variant="outline" onClick={handleLogout} className="rounded-full">Logout 🚪</Button>
         </div>
         <ScrollArea className="flex-grow">
@@ -1358,7 +1358,7 @@ export default function App() {
         {/* Header Controls */}
         <div className="fixed top-6 left-6 right-6 flex justify-between items-center z-[5000]">
           <div className="flex bg-white/80 backdrop-blur-sm p-1.5 rounded-full shadow-premium border border-primary/20">
-            <Button variant="ghost" size="icon" onClick={toggleSound} className="w-10 h-10 rounded-full text-primary">
+            <Button variant="ghost" size="icon" onClick={toggleSound} className="w-10 h-10 rounded-full text-[#b83254]">
               {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
             </Button>
             
@@ -1372,7 +1372,7 @@ export default function App() {
                   else if (isAdmin) setMode('builder');
                 }}
                 className={cn(
-                  "w-10 h-10 rounded-full text-primary",
+                  "w-10 h-10 rounded-full text-[#b83254]",
                   (mode === 'test' && !isAdmin) && "hidden"
                 )}
               >
@@ -1380,7 +1380,7 @@ export default function App() {
               </Button>
             )}
 
-            <Button variant="ghost" size="icon" onClick={handleLogout} className="w-10 h-10 rounded-full text-primary">
+            <Button variant="ghost" size="icon" onClick={handleLogout} className="w-10 h-10 rounded-full text-[#b83254]">
               {isAdmin ? <Users className="w-5 h-5" /> : <RotateCcw className="w-5 h-5" />}
             </Button>
 
@@ -1515,7 +1515,7 @@ export default function App() {
 
                                         {opt.camoEnabled && opt.camoOption && (
                                             <div className="w-full p-4 bg-white/50 rounded-xl mt-2 border border-secondary/40 shadow-soft">
-                                                <p className="text-xs font-bold text-primary mb-3">🛠️ Camo Transformed Option Editor</p>
+                                                <p className="text-xs font-bold text-[#b83254] mb-3">🛠️ Camo Transformed Option Editor</p>
                                                 
                                                 <div className="space-y-3">
                                                   <Input 
@@ -1567,7 +1567,7 @@ export default function App() {
                                                             value={opt.camoOption.endingId || 'GLOBAL'} 
                                                             onValueChange={(v) => updateOption(statement.id, opt.id, { camoOption: { ...opt.camoOption!, endingId: v === 'GLOBAL' ? null : v } })}
                                                           >
-                                                            <SelectTrigger className="h-7 text-[10px] bg-primary/10 border-primary/20 text-primary">
+                                                            <SelectTrigger className="h-7 text-[10px] bg-primary/10 border-primary/20 text-[#a82d4d]">
                                                               <SelectValue placeholder="Select Ending" />
                                                             </SelectTrigger>
                                                             <SelectContent className="z-[9999]">
@@ -1620,7 +1620,7 @@ export default function App() {
                                                 value={opt.endingId || 'GLOBAL'} 
                                                 onValueChange={(v) => updateOption(statement.id, opt.id, { endingId: v === 'GLOBAL' ? null : v })}
                                               >
-                                                <SelectTrigger className="h-7 text-[10px] font-bold bg-primary/10 border-primary/20 text-primary rounded-lg">
+                                                <SelectTrigger className="h-7 text-[10px] font-bold bg-primary/10 border-primary/20 text-[#a82d4d] rounded-lg">
                                                   <SelectValue placeholder="Select Ending" />
                                                 </SelectTrigger>
                                                 <SelectContent className="z-[9999]">

@@ -44,7 +44,7 @@ export const EntryMessageDialog: React.FC<EntryMessageDialogProps> = ({
         <DialogTitle className="text-2xl font-heading font-extrabold text-[#5A3E3B]">Entry screen settings 💖</DialogTitle>
         <div className="space-y-6 pt-6">
           <div className="space-y-4 bg-primary/5 p-5 rounded-2xl border border-primary/20">
-            <h3 className="font-bold text-lg text-primary tracking-tight">Main greeting</h3>
+            <h3 className="font-bold text-lg text-[#b83254] tracking-tight">Main greeting</h3>
             <p className="text-xs text-muted-foreground font-semibold">The first message shown when someone opens the app.</p>
             <div className="space-y-3">
               <div>
