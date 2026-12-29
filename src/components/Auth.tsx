@@ -22,24 +22,52 @@ const TRAIL = ['💖', '🌸', '✨', '🎀'];
 
 type Bit = { key: number; x: number; y: number; icon: string };
 
-// Little bear: eyes follow the typing, paws cover them for the secret code
+// Little bear: gentle idle bob/blink/ear wiggle, eyes follow typing, paws cover them for the secret code
 const Bear = ({ hiding, look }: { hiding: boolean; look: number }) => (
-  <svg viewBox="0 0 120 90" className="relative z-10 mx-auto -mb-5 h-24 w-32 overflow-visible" aria-hidden="true">
-    <circle cx="30" cy="22" r="15" fill="#c98f6b" /><circle cx="90" cy="22" r="15" fill="#c98f6b" />
-    <circle cx="30" cy="22" r="7" fill="#f7a0b8" /><circle cx="90" cy="22" r="7" fill="#f7a0b8" />
-    <ellipse cx="60" cy="50" rx="42" ry="37" fill="#d9a27e" />
-    <ellipse cx="60" cy="63" rx="19" ry="15" fill="#f6dcc6" />
-    <motion.g animate={{ x: look }}>
-      <circle cx="44" cy="44" r="4.5" fill="#4a2f35" /><circle cx="76" cy="44" r="4.5" fill="#4a2f35" />
-    </motion.g>
-    <ellipse cx="60" cy="58" rx="6" ry="4.5" fill="#4a2f35" />
-    <path d="M52 68 Q60 74 68 68" fill="none" stroke="#4a2f35" strokeWidth="2.5" strokeLinecap="round" />
-    {[[24, 44], [96, 76]].map(([rest]) => (
-      <motion.circle key={rest} r="14" fill="#c98f6b" initial={false}
-        animate={{ cx: hiding ? (rest < 60 ? 43 : 77) : (rest < 60 ? 24 : 96), cy: hiding ? 45 : 86 }}
-        transition={{ type: 'spring', stiffness: 260, damping: 20 }} />
-    ))}
-  </svg>
+  <motion.div
+    className="relative z-10 mx-auto -mb-5 h-24 w-32"
+    animate={{ y: [0, -2.5, 0], rotate: [-1, 1, -1] }}
+    transition={{ duration: 3.6, repeat: Infinity, ease: 'easeInOut' }}
+    aria-hidden="true"
+  >
+    <svg viewBox="0 0 120 90" className="h-full w-full overflow-visible">
+      <motion.g
+        style={{ transformBox: 'fill-box', transformOrigin: 'center bottom' }}
+        animate={{ rotate: [0, 0, -6, 2, 0] }}
+        transition={{ duration: 5.5, times: [0, 0.82, 0.88, 0.94, 1], repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <circle cx="30" cy="22" r="15" fill="#c98f6b" />
+        <circle cx="30" cy="22" r="7" fill="#f7a0b8" />
+      </motion.g>
+      <motion.g
+        style={{ transformBox: 'fill-box', transformOrigin: 'center bottom' }}
+        animate={{ rotate: [0, 0, 6, -2, 0] }}
+        transition={{ duration: 5.5, delay: 0.15, times: [0, 0.82, 0.88, 0.94, 1], repeat: Infinity, ease: 'easeInOut' }}
+      >
+        <circle cx="90" cy="22" r="15" fill="#c98f6b" />
+        <circle cx="90" cy="22" r="7" fill="#f7a0b8" />
+      </motion.g>
+      <ellipse cx="60" cy="50" rx="42" ry="37" fill="#d9a27e" />
+      <ellipse cx="60" cy="63" rx="19" ry="15" fill="#f6dcc6" />
+      <motion.g animate={{ x: look }} transition={{ type: 'spring', stiffness: 220, damping: 20 }}>
+        <motion.g
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          animate={{ scaleY: hiding ? 1 : [1, 1, 0.1, 1, 1] }}
+          transition={hiding ? { duration: 0.1 } : { duration: 4.2, times: [0, 0.91, 0.95, 0.98, 1], repeat: Infinity }}
+        >
+          <circle cx="44" cy="44" r="4.5" fill="#4a2f35" />
+          <circle cx="76" cy="44" r="4.5" fill="#4a2f35" />
+        </motion.g>
+      </motion.g>
+      <ellipse cx="60" cy="58" rx="6" ry="4.5" fill="#4a2f35" />
+      <path d="M52 68 Q60 74 68 68" fill="none" stroke="#4a2f35" strokeWidth="2.5" strokeLinecap="round" />
+      {[[24, 44], [96, 76]].map(([rest]) => (
+        <motion.circle key={rest} r="14" fill="#c98f6b" initial={false}
+          animate={{ cx: hiding ? (rest < 60 ? 43 : 77) : (rest < 60 ? 24 : 96), cy: hiding ? 45 : 86 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 20 }} />
+      ))}
+    </svg>
+  </motion.div>
 );
 
 const field = 'stitched-input !rounded-full !text-text-dark h-14 px-5 text-center text-base font-semibold';
