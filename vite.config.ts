@@ -23,11 +23,9 @@ export default defineConfig(() => {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return;
-            if (id.includes('firebase')) return 'firebase';
-            if (id.includes('framer-motion') || id.includes('/motion/') || id.includes('motion-dom')) return 'motion';
-            if (id.includes('@dnd-kit')) return 'dnd-kit';
-            if (id.includes('@base-ui') || id.includes('lucide-react')) return 'ui-vendor';
-            if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) return 'react-vendor';
+            if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) return 'firebase';
+            if (id.includes('node_modules/framer-motion') || id.includes('node_modules/motion')) return 'motion';
+            if (id.includes('node_modules/@dnd-kit')) return 'dnd-kit';
           },
         },
       },
