@@ -73,9 +73,11 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
         <h1 className="text-gradient text-3xl font-heading font-extrabold">
           {admin ? 'Keeper’s key' : 'A little note for you'}
         </h1>
-        <p className="mx-auto mt-2 font-semibold text-muted-foreground">
-          {admin ? 'Sign in to create and edit notes.' : 'Tell me it’s really you, cutie 💌'}
-        </p>
+        {!admin && (
+          <p className="mx-auto mt-2 font-semibold text-muted-foreground">
+            Tell me it’s really you, cutie 💌
+          </p>
+        )}
 
         <form onSubmit={submit} className="mt-7 space-y-3" noValidate>
           <Input
