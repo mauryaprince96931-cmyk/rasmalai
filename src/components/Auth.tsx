@@ -1,10 +1,10 @@
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { UserPlus, Trash2, Key, User as UserIcon, AlertCircle, CheckCircle2, Heart } from 'lucide-react';
+import { UserPlus, Trash2, Key, User as UserIcon, AlertCircle, CheckCircle2, Heart, Lock, LockOpen } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { User } from '../types';
 import { auth } from '@/lib/firebase';
@@ -18,7 +18,31 @@ const errorText = (code?: string) => {
   return 'Couldn’t sign in. Please try again.';
 };
 
-const field = 'stitched-input !rounded-full h-14 px-5 text-center text-base font-semibold';
+const TRAIL = ['💖', '🌸', '✨', '🎀'];
+
+type Bit = { key: number; x: number; y: number; icon: string };
+
+// Little bear: eyes follow the typing, paws cover them for the secret code
+const Bear = ({ hiding, look }: { hiding: boolean; look: number }) => (
+  <svg viewBox="0 0 120 90" className="relative z-10 mx-auto -mb-5 h-24 w-32 overflow-visible" aria-hidden="true">
+    <circle cx="30" cy="22" r="15" fill="#c98f6b" /><circle cx="90" cy="22" r="15" fill="#c98f6b" />
+    <circle cx="30" cy="22" r="7" fill="#f7a0b8" /><circle cx="90" cy="22" r="7" fill="#f7a0b8" />
+    <ellipse cx="60" cy="50" rx="42" ry="37" fill="#d9a27e" />
+    <ellipse cx="60" cy="63" rx="19" ry="15" fill="#f6dcc6" />
+    <motion.g animate={{ x: look }}>
+      <circle cx="44" cy="44" r="4.5" fill="#4a2f35" /><circle cx="76" cy="44" r="4.5" fill="#4a2f35" />
+    </motion.g>
+    <ellipse cx="60" cy="58" rx="6" ry="4.5" fill="#4a2f35" />
+    <path d="M52 68 Q60 74 68 68" fill="none" stroke="#4a2f35" strokeWidth="2.5" strokeLinecap="round" />
+    {[[24, 44], [96, 76]].map(([rest]) => (
+      <motion.circle key={rest} r="14" fill="#c98f6b" initial={false}
+        animate={{ cx: hiding ? (rest < 60 ? 43 : 77) : (rest < 60 ? 24 : 96), cy: hiding ? 45 : 86 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 20 }} />
+    ))}
+  </svg>
+);
+
+const field = 'stitched-input !rounded-full !text-text-dark h-14 px-5 text-center text-base font-semibold';
 
 export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void }) => {
   const [admin, setAdmin] = useState(false);
@@ -26,6 +50,37 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
   const [pass, setPass] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [stage, setStage] = useState<'sealed' | 'opening' | 'open'>('sealed');
+  const [hiding, setHiding] = useState(false);
+  const [lock, setLock] = useState<'shut' | 'wrong' | 'open'>('shut');
+  const [bits, setBits] = useState<Bit[]>([]);
+  const nextKey = useRef(0);
+
+  const drop = (x: number, y: number) => {
+    const key = nextKey.current++;
+    setBits((b) => [...b.slice(-20), { key, x, y, icon: TRAIL[key % TRAIL.length] }]);
+  };
+
+  const openEnvelope = () => {
+    if (stage !== 'sealed') return;
+    setStage('opening');
+    setTimeout(() => setStage('open'), 900);
+  };
+
+  const fail = (message: string) => {
+    setError(message);
+    setLock('wrong');
+    setTimeout(() => setLock('shut'), 600);
+  };
+
+  // Hold the padlock for 2 seconds to open admin login
+  const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const startHold = () => {
+    hold.current = setTimeout(() => {
+      if (!admin) switchMode();
+    }, 2000);
+  };
+  const endHold = () => clearTimeout(hold.current);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,13 +93,17 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
     try {
       if (admin) {
         await signInWithEmailAndPassword(auth, id.trim(), pass);
+        setLock('open');
       } else {
         const user = await findUserByNameAndPass(id.trim(), pass);
-        if (user) onUserLogin(user);
-        else setError('Hmm, that code doesn’t open this note. Try again 🥺');
+        if (user) {
+          setLock('open');
+          await new Promise((r) => setTimeout(r, 900));
+          onUserLogin(user);
+        } else fail('Hmm, that code doesn’t open this note. Try again 🥺');
       }
     } catch (err: any) {
-      setError(errorText(err?.code));
+      fail(errorText(err?.code));
     } finally {
       setBusy(false);
     }
@@ -55,73 +114,136 @@ export const LoginScreen = ({ onUserLogin }: { onUserLogin: (user: User) => void
     setId('');
     setPass('');
     setError('');
+    setHiding(false);
   };
 
   return (
-    <main className="relative z-10 w-full max-w-sm px-5 pt-10 pb-8">
-      {/* Same heart tile as the loading screen, pinned like a seal */}
-      <motion.div
-        aria-hidden="true"
-        animate={{ y: [0, -5, 0] }}
-        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        className="relative z-10 mx-auto -mb-10 flex h-20 w-20 items-center justify-center rounded-2xl border-2 border-dashed border-white/60 bg-primary shadow-soft"
-      >
-        <Heart className="h-10 w-10 fill-white text-white" />
-      </motion.div>
-
-      <div className="scrapbook-card !px-6 !pt-16 !pb-6 text-center">
-        <h1 className="text-gradient text-3xl font-heading font-extrabold">
-          {admin ? 'Keeper’s key' : 'A little note for you'}
-        </h1>
-        {!admin && (
-          <p className="mx-auto mt-2 font-semibold text-muted-foreground">
-            Tell me it’s really you, cutie 💌
-          </p>
-        )}
-
-        <form onSubmit={submit} className="mt-7 space-y-3" noValidate>
-          <Input
-            aria-label={admin ? 'Admin email' : 'Your name'}
-            placeholder={admin ? 'Admin email' : 'Your name'}
-            type={admin ? 'email' : 'text'}
-            autoComplete={admin ? 'email' : 'username'}
-            autoCapitalize="none"
-            spellCheck={false}
-            value={id}
-            onChange={(e) => setId(e.target.value)}
-            className={field}
-          />
-          <Input
-            aria-label={admin ? 'Admin passcode' : 'Secret code'}
-            placeholder={admin ? 'Admin passcode' : 'Secret code'}
-            type="password"
-            autoComplete="current-password"
-            value={pass}
-            onChange={(e) => setPass(e.target.value)}
-            className={field}
-          />
-
-          {error && (
-            <p role="alert" className="mx-auto text-sm font-bold text-accent">{error}</p>
-          )}
-
-          <Button
-            type="submit"
-            disabled={busy}
-            className="pill-button bg-premium-gradient !rounded-full h-14 w-full text-lg font-bold"
-          >
-            {busy ? 'Opening… ✨' : admin ? 'Sign in 🎀' : 'Open my note 💖'}
-          </Button>
-        </form>
-
-        <button
-          type="button"
-          onClick={switchMode}
-          className="mt-4 min-h-11 rounded-full px-4 text-sm font-bold text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+    <main
+      className="relative z-10 flex min-h-screen w-full flex-col items-center justify-center px-5 py-6"
+      onPointerDown={(e) => {
+        if (!(e.target as HTMLElement).closest('button, input, .scrapbook-card, p')) drop(e.clientX, e.clientY);
+      }}
+    >
+      {bits.map((b) => (
+        <motion.span
+          key={b.key}
+          aria-hidden="true"
+          initial={{ opacity: 1, y: 0, scale: 0.5 }}
+          animate={{ opacity: 0, y: -90, scale: 1.3 }}
+          transition={{ duration: 1.1, ease: 'easeOut' }}
+          onAnimationComplete={() => setBits((all) => all.filter((i) => i.key !== b.key))}
+          className="pointer-events-none fixed z-50 text-2xl"
+          style={{ left: b.x - 12, top: b.y - 16 }}
         >
-          {admin ? 'Back to my note' : 'Admin login'}
-        </button>
-      </div>
+          {b.icon}
+        </motion.span>
+      ))}
+
+      <AnimatePresence mode="wait">
+        {stage !== 'open' ? (
+          <motion.div key="envelope" exit={{ opacity: 0, y: 60 }} className="w-full max-w-xs text-center">
+            <div className="relative h-52 rounded-3xl bg-secondary shadow-premium" style={{ perspective: 800 }}>
+              <motion.div
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-28 origin-top bg-primary"
+                style={{ clipPath: 'polygon(0 0, 100% 0, 50% 100%)' }}
+                animate={{ rotateX: stage === 'opening' ? 180 : 0 }}
+                transition={{ duration: 0.7 }}
+              />
+              <motion.button
+                type="button"
+                aria-label="Break the seal and open the envelope"
+                onClick={openEnvelope}
+                animate={stage === 'sealed' ? { scale: [1, 1.1, 1] } : { scale: 0, opacity: 0 }}
+                transition={stage === 'sealed' ? { duration: 1.6, repeat: Infinity } : { duration: 0.3 }}
+                className="absolute left-1/2 top-28 -ml-9 -mt-9 flex h-[72px] w-[72px] items-center justify-center rounded-full border-4 border-dashed border-white/50 bg-accent shadow-premium"
+              >
+                <Heart className="h-8 w-8 fill-white text-white" />
+              </motion.button>
+            </div>
+            <p className="mx-auto mt-5 font-bold text-muted-foreground">Tap the seal to open 💌</p>
+          </motion.div>
+        ) : (
+          <motion.div
+            key="card"
+            initial={{ opacity: 0, y: 80 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="w-full max-w-sm"
+          >
+            <Bear hiding={hiding} look={Math.min(id.length, 14) - (id ? 7 : 0)} />
+            <div className="scrapbook-card !px-6 !pt-8 !pb-6 text-center">
+              <h1 className="text-gradient text-3xl font-heading font-extrabold">
+                {admin ? 'Keeper’s key' : 'A little note for you'}
+              </h1>
+              {!admin && (
+                <p className="mx-auto mt-2 font-semibold text-muted-foreground">
+                  Tell me it’s really you, cutie 💌
+                </p>
+              )}
+
+              <form onSubmit={submit} className="mt-7 space-y-3" noValidate>
+                <Input
+                  aria-label={admin ? 'Admin email' : 'Your name'}
+                  placeholder={admin ? 'Admin email' : 'Your name'}
+                  type={admin ? 'email' : 'text'}
+                  autoComplete={admin ? 'email' : 'username'}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={id}
+                  onChange={(e) => setId(e.target.value)}
+                  className={field}
+                />
+                <Input
+                  aria-label={admin ? 'Admin passcode' : 'Secret code'}
+                  placeholder={admin ? 'Admin passcode' : 'Secret code'}
+                  type="password"
+                  autoComplete="current-password"
+                  value={pass}
+                  onChange={(e) => setPass(e.target.value)}
+                  onFocus={() => setHiding(true)}
+                  onBlur={() => setHiding(false)}
+                  className={field}
+                />
+
+                {error && (
+                  <p role="alert" className="mx-auto text-sm font-bold text-accent">{error}</p>
+                )}
+
+                <motion.div
+                  aria-hidden="true"
+                  animate={{ x: lock === 'wrong' ? [0, -10, 10, -7, 7, 0] : 0, scale: lock === 'open' ? 1.35 : 1 }}
+                  onPointerDown={startHold}
+                  onPointerUp={endHold}
+                  onPointerLeave={endHold}
+                  onPointerCancel={endHold}
+                  onContextMenu={(e) => e.preventDefault()}
+                  className="mx-auto flex w-12 touch-none select-none justify-center text-accent"
+                >
+                  {lock === 'open' ? <LockOpen className="h-7 w-7" /> : <Lock className="h-7 w-7" />}
+                </motion.div>
+
+                <Button
+                  type="submit"
+                  disabled={busy}
+                  className="pill-button bg-premium-gradient !rounded-full h-14 w-full text-lg font-bold"
+                >
+                  {busy ? 'Opening… ✨' : admin ? 'Sign in 🎀' : 'Open my note 💖'}
+                </Button>
+              </form>
+
+              {admin && (
+                <button
+                  type="button"
+                  onClick={switchMode}
+                  className="mt-4 min-h-11 rounded-full px-4 text-sm font-bold text-muted-foreground focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                >
+                  Back to my note
+                </button>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   );
 };
