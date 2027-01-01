@@ -16,6 +16,9 @@ export default defineConfig(() => {
       },
     },
     server: {
+      port: 1612,
+      host: '::',
+      strictPort: true,
       hmr: false,
     },
     build: {

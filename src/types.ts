@@ -51,6 +51,7 @@ export interface Option {
     camoOption?: any; // Allows infinite nesting
   };
   nullModeEnabled?: boolean;
+  gimmick?: 'grow' | 'clone' | 'dizzy' | null;
 }
 
 export interface Statement {

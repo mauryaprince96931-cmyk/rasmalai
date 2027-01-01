@@ -55,82 +55,88 @@ export const EndingAnimationOverlay: React.FC<EndingAnimationOverlayProps> = Rea
         hasCompleted.current = true;
         onCompleteRef.current();
       }
-    }, 1200);
+    }, 1100);
     return () => clearTimeout(timer);
   }, [active]);
 
-  if (!active) return null;
-
   return (
-    <div className="fixed inset-0 z-[9999] pointer-events-none flex items-center justify-center bg-black/15 backdrop-blur-[2px]">
-      <AnimatePresence>
-        {type === 'confetti' && (
-          <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-            {CONFETTI_PARTICLES.map((p, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 1, scale: 0, x: 0, y: 0, rotate: 0 }}
-                animate={{
-                  opacity: [1, 1, 0],
-                  scale: [0.4, 1.4, 0.7],
-                  x: [0, p.x * 0.7, p.x],
-                  y: [0, p.y * 0.7, p.y + 100],
-                  rotate: [0, 360],
-                }}
-                transition={{ duration: 1.1, ease: "easeOut" }}
-                className="absolute w-3.5 h-3.5 rounded-full"
-                style={{ backgroundColor: p.color }}
-              />
-            ))}
-          </div>
-        )}
+    <AnimatePresence>
+      {active && (
+        <motion.div
+          key="ending-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className="fixed inset-0 z-[9999] pointer-events-none flex items-center justify-center bg-black/15 backdrop-blur-[2px]"
+        >
+          {type === 'confetti' && (
+            <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
+              {CONFETTI_PARTICLES.map((p, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 1, scale: 0, x: 0, y: 0, rotate: 0 }}
+                  animate={{
+                    opacity: [1, 1, 0],
+                    scale: [0.4, 1.4, 0.7],
+                    x: [0, p.x * 0.7, p.x],
+                    y: [0, p.y * 0.7, p.y + 100],
+                    rotate: [0, 360],
+                  }}
+                  transition={{ duration: 1.0, ease: "easeOut" }}
+                  className="absolute w-3.5 h-3.5 rounded-full"
+                  style={{ backgroundColor: p.color }}
+                />
+              ))}
+            </div>
+          )}
 
-        {type === 'sparkles' && (
-          <div className="relative w-full h-full flex items-center justify-center">
-            {SPARKLE_PARTICLES.map((p, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
-                animate={{
-                  opacity: [0, 1, 0],
-                  scale: [0.3, 1.6, 0.4],
-                  x: p.x,
-                  y: p.y,
-                }}
-                transition={{ duration: 1.0, ease: "easeInOut" }}
-                className="absolute text-primary"
-              >
-                <Sparkles className="w-7 h-7" />
-              </motion.div>
-            ))}
-          </div>
-        )}
+          {type === 'sparkles' && (
+            <div className="relative w-full h-full flex items-center justify-center">
+              {SPARKLE_PARTICLES.map((p, i) => (
+                <motion.div
+                  key={i}
+                  initial={{ opacity: 0, scale: 0, x: 0, y: 0 }}
+                  animate={{
+                    opacity: [0, 1, 0],
+                    scale: [0.3, 1.6, 0.4],
+                    x: p.x,
+                    y: p.y,
+                  }}
+                  transition={{ duration: 0.95, ease: "easeInOut" }}
+                  className="absolute text-primary"
+                >
+                  <Sparkles className="w-7 h-7" />
+                </motion.div>
+              ))}
+            </div>
+          )}
 
-        {type === 'fireworks' && (
-          <div className="relative w-full h-full flex items-center justify-center">
-            {FIREWORK_BURSTS.map((burst, burstIdx) => (
-              <div key={burstIdx} className="absolute">
-                {burst.particles.map((p, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, scale: 0, x: p.baseX, y: p.baseY }}
-                    animate={{
-                      opacity: [0, 1, 0],
-                      scale: [0.5, 1.3, 0.2],
-                      x: p.x,
-                      y: p.y,
-                    }}
-                    transition={{ duration: 0.9, delay: burst.delay, ease: "easeOut" }}
-                    className="absolute w-3 h-3 rounded-full bg-secondary"
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-
-      </AnimatePresence>
-    </div>
+          {type === 'fireworks' && (
+            <div className="relative w-full h-full flex items-center justify-center">
+              {FIREWORK_BURSTS.map((burst, burstIdx) => (
+                <div key={burstIdx} className="absolute">
+                  {burst.particles.map((p, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ opacity: 0, scale: 0, x: p.baseX, y: p.baseY }}
+                      animate={{
+                        opacity: [0, 1, 0],
+                        scale: [0.5, 1.3, 0.2],
+                        x: p.x,
+                        y: p.y,
+                      }}
+                      transition={{ duration: 0.85, delay: burst.delay, ease: "easeOut" }}
+                      className="absolute w-3 h-3 rounded-full bg-secondary"
+                    />
+                  ))}
+                </div>
+              ))}
+            </div>
+          )}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 });
 

@@ -57,11 +57,12 @@ import { CSS } from '@dnd-kit/utilities';
 const EndingMessageDialog = lazy(() =>
   import('./components/EndingMessageDialog').then((m) => ({ default: m.EndingMessageDialog }))
 );
-const EndingAnimationOverlay = lazy(() =>
-  import('./components/EndingAnimationOverlay').then((m) => ({ default: m.EndingAnimationOverlay }))
-);
+import { EndingAnimationOverlay } from './components/EndingAnimationOverlay';
 const EntryMessageDialog = lazy(() =>
   import('./components/EntryMessageDialog').then((m) => ({ default: m.EntryMessageDialog }))
+);
+const StatementPreviewDialog = lazy(() =>
+  import('./components/Builder/StatementPreviewDialog').then((m) => ({ default: m.StatementPreviewDialog }))
 );
 import { LoginScreen, AdminPanel } from './components/Auth';
 import { Button } from '@/components/ui/button';
@@ -237,12 +238,14 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
   }, [statements]);
 
   const activeNodeDrag = useRef<{ id: string; startX: number; startY: number; origX: number; origY: number } | null>(null);
+  const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null);
 
   const handleNodePointerDown = (e: React.PointerEvent, id: string) => {
     if ((e.target as HTMLElement).closest('button')) return;
     e.stopPropagation();
     const pos = positions[id] || { x: 0, y: 0 };
     activeNodeDrag.current = { id, startX: e.clientX, startY: e.clientY, origX: pos.x, origY: pos.y };
+    setDraggingNodeId(id);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   };
 
@@ -262,6 +265,7 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
     if (activeNodeDrag.current) {
       e.stopPropagation();
       activeNodeDrag.current = null;
+      setDraggingNodeId(null);
     }
   };
 
@@ -290,8 +294,7 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
       if (lastPinchDist.current !== null && lastPinchDist.current > 0) {
         const delta = dist - lastPinchDist.current;
         const zoomFactor = 1 + (delta / lastPinchDist.current);
-        const newScale = Math.min(Math.max(transform.scale * zoomFactor, 0.6), 2.0);
-        
+
         // Midpoint for centering zoom
         const midX = (pts[0].x + pts[1].x) / 2;
         const midY = (pts[0].y + pts[1].y) / 2;
@@ -302,6 +305,7 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
           const localY = midY - rect.top;
           
           setTransform(prev => {
+            const newScale = Math.min(Math.max(prev.scale * zoomFactor, 0.6), 2.0);
             const scaleRatio = newScale / prev.scale;
             return {
               scale: newScale,
@@ -413,15 +417,13 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
         </Button>
       </div>
 
-      <motion.div 
+      <div
         className="absolute inset-0"
-        animate={{ 
-          x: transform.x, 
-          y: transform.y, 
-          scale: transform.scale 
+        style={{
+          transformOrigin: '0 0',
+          willChange: 'transform',
+          transform: `translate3d(${transform.x}px, ${transform.y}px, 0) scale(${transform.scale})`,
         }}
-        transition={{ duration: 0.05, ease: "linear" }}
-        style={{ originX: 0, originY: 0, willChange: 'transform', transform: 'translateZ(0)' }}
       >
         <div className="relative w-full h-full p-20">
           <svg className="absolute inset-0 w-full h-full pointer-events-none overflow-visible">
@@ -454,16 +456,14 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
                 return (
                   <motion.path
                     key={`${s.id}-${opt.id}`}
-                    animate={{ 
-                      d: `M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`,
-                      opacity: 0.6 
-                    }}
+                    d={`M ${x1} ${y1} C ${cx1} ${y1}, ${cx2} ${y2}, ${x2} ${y2}`}
                     fill="none"
                     stroke={opt.isCorrect ? '#A8E6CF' : '#FEB6BA'}
                     strokeWidth="3"
                     strokeDasharray={opt.isCorrect ? "0" : "8,5"}
                     markerEnd={opt.isCorrect ? "url(#arrow-correct)" : "url(#arrow-wrong)"}
                     initial={{ opacity: 0 }}
+                    animate={{ opacity: 0.6 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: 0.2 }}
                     className="transition-colors duration-200"
@@ -476,10 +476,10 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
           <AnimatePresence>
             {(statements ?? []).map((s, i) => {
               const hasNodeError = validationErrors.some(e => e.statementId === s.id);
+              const isDraggingThis = draggingNodeId === s.id;
               return (
                 <motion.div
                   key={s.id}
-                  layout
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ 
                     opacity: 1, 
@@ -488,12 +488,16 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
                     y: positions[s.id]?.y || 0,
                   }}
                   exit={{ opacity: 0, scale: 0.8 }}
-                  transition={{ 
-                    type: "spring", 
-                    stiffness: 300, 
-                    damping: 30,
-                    opacity: { duration: 0.2 }
-                  }}
+                  transition={
+                    isDraggingThis
+                      ? { duration: 0 }
+                      : {
+                          type: "spring",
+                          stiffness: 300,
+                          damping: 30,
+                          opacity: { duration: 0.2 }
+                        }
+                  }
                   onPointerDown={(e) => handleNodePointerDown(e, s.id)}
                   onPointerMove={handleNodePointerMove}
                   onPointerUp={handleNodePointerUp}
@@ -502,10 +506,11 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
                     position: 'absolute',
                     top: 0,
                     left: 0,
-                    willChange: 'transform'
+                    willChange: 'transform',
+                    zIndex: isDraggingThis ? 30 : 10,
                   }}
                   className={cn(
-                    "w-[220px] scrapbook-card !p-5 cursor-grab active:cursor-grabbing z-10 transition-shadow border-2 rounded-[28px] flow-node",
+                    "w-[220px] scrapbook-card !p-5 cursor-grab active:cursor-grabbing transition-shadow border-2 rounded-[28px] flow-node",
                     hasNodeError ? "border-accent shadow-accent/10" : "border-transparent hover:border-primary/20 hover:shadow-md"
                   )}
                 >
@@ -550,7 +555,7 @@ const FlowView = ({ statements, validationErrors, onEditNode }: FlowViewProps) =
           })}
         </AnimatePresence>
       </div>
-    </motion.div>
+    </div>
     </div>
   );
 };
@@ -592,6 +597,7 @@ export default function App() {
   const [showEntryScreen, setShowEntryScreen] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [showErrorDialog, setShowErrorDialog] = useState(false);
+  const [previewStatementId, setPreviewStatementId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState('');
   const [soundOn, setSoundOn] = useState(() => loadSoundPreference());
   const [endingAnimation, setEndingAnimation] = useState<{ enabled: boolean; type: string }>({
@@ -607,20 +613,48 @@ export default function App() {
   const [isGlitching, setIsGlitching] = useState(false);
   const [glitchTargetId, setGlitchTargetId] = useState<string | null>(null);
   const [sparkles, setSparkles] = useState<{id: number, x: number, y: number}[]>([]);
+  const sparkleIdRef = useRef(0);
+  const camoTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   
   // Null Runtime State
   const [nullModeClicks, setNullModeClicks] = useState<Record<string, number>>({});
   const [nullModePositions, setNullModePositions] = useState<Record<string, { x: number; y: number }>>({});
   const [nullModeBlasts, setNullModeBlasts] = useState<Record<string, boolean>>({});
   const [nullModeScales, setNullModeScales] = useState<Record<string, number>>({});
+  const [nullModeGen, setNullModeGen] = useState<Record<string, number>>({});
   const viewerContainerRef = useRef<HTMLDivElement>(null);
   const nullModeLastMoveRef = useRef<Record<string, number>>({});
   const nullModeTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const nullModeBlastTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  const clearAllNullModeTimers = () => {
+    Object.values(nullModeTimersRef.current).forEach(clearTimeout);
+    Object.values(nullModeBlastTimersRef.current).forEach(clearTimeout);
+    nullModeTimersRef.current = {};
+    nullModeBlastTimersRef.current = {};
+  };
+
+  const clearAllCamoTimers = () => {
+    camoTimersRef.current.forEach(clearTimeout);
+    camoTimersRef.current = [];
+  };
+
+  useEffect(() => {
+    return () => {
+      clearAllNullModeTimers();
+      clearAllCamoTimers();
+    };
+  }, []);
+
   const playSoundWithMode = (type: string, options?: { forceBuilder?: boolean }) => {
     playSound(type, { mode: mode === 'viewer' ? 'viewer' : 'builder', forceBuilderSound: options?.forceBuilder });
   };
+
+  // Grow / Clone / Dizzy taps, cleared on every new question or mode change
+  const [gimmickHits, setGimmickHits] = useState<Record<string, number>>({});
+  useEffect(() => {
+    setGimmickHits({});
+  }, [currentStatementId, mode]);
 
   // Null handlers
   const handleNullModeMove = (optionId: string, force = false) => {
@@ -630,17 +664,19 @@ export default function App() {
     nullModeLastMoveRef.current[optionId] = now;
 
     const rect = viewerContainerRef.current.getBoundingClientRect();
-    const maxX = Math.max(48, Math.min(140, rect.width * 0.36));
-    const maxY = 56;
+    const sideRoom = Math.min(rect.left, window.innerWidth - rect.right);
+    const maxX = Math.max(20, Math.min(48, Math.floor(sideRoom - 8)));
+    const maxY = 42;
     const prev = nullModePositions[optionId] || { x: 0, y: 0 };
+    const minDist = Math.max(26, Math.min(48, Math.hypot(maxX, maxY) * 0.65));
 
-    // Guarantee a noticeable, playful jump away from the previous spot
+    // Guarantee a noticeable, playful jump away from the previous spot while staying inside viewport
     let newX = 0;
     let newY = 0;
-    for (let attempt = 0; attempt < 6; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++) {
       newX = (Math.random() - 0.5) * 2 * maxX;
       newY = (Math.random() - 0.5) * 2 * maxY;
-      if (Math.hypot(newX - prev.x, newY - prev.y) >= 48) break;
+      if (Math.hypot(newX - prev.x, newY - prev.y) >= minDist) break;
     }
 
     setNullModePositions(p => ({ ...p, [optionId]: { x: Math.round(newX), y: Math.round(newY) } }));
@@ -744,10 +780,16 @@ export default function App() {
   }, [currentUser]);
 
   useEffect(() => {
+    clearAllNullModeTimers();
+    clearAllCamoTimers();
     setTransformedOptions({});
     setCamoStages({});
     setIsGlitching(false);
     setGlitchTargetId(null);
+    setNullModeClicks({});
+    setNullModePositions({});
+    setNullModeBlasts({});
+    setNullModeScales({});
   }, [currentStatementId]);
 
   // Auth Handlers
@@ -994,12 +1036,45 @@ export default function App() {
     setStatements(updated);
   };
 
+  // Which option switches can be on together
+  const applySwitchRules = (opt: Option, updates: Partial<Option>): Option => {
+    const next: Option = { ...opt, ...updates };
+    const trickOn = !!updates.nullModeEnabled || !!updates.gimmick;
+    if (updates.isCorrect) {
+      next.nullModeEnabled = false;
+      next.gimmick = null;
+    }
+    if (updates.nullModeEnabled) next.gimmick = null;
+    if (updates.gimmick) next.nullModeEnabled = false;
+    if (updates.camoEnabled) {
+      next.nullModeEnabled = false;
+      next.gimmick = null;
+    }
+    if (trickOn) next.camoEnabled = false;
+    if (!next.camoEnabled) delete next.camoOption;
+    return next;
+  };
+
   const updateOption = (statementId: string, optionId: string, updates: Partial<Option>) => {
     hasUserEdited.current = true;
     
-    if (updates.nullModeEnabled === false) {
+    if (
+      updates.nullModeEnabled === false ||
+      updates.isCorrect === true ||
+      updates.camoEnabled === true ||
+      !!updates.gimmick
+    ) {
+      if (nullModeTimersRef.current[optionId]) {
+        clearTimeout(nullModeTimersRef.current[optionId]);
+        delete nullModeTimersRef.current[optionId];
+      }
+      if (nullModeBlastTimersRef.current[optionId]) {
+        clearTimeout(nullModeBlastTimersRef.current[optionId]);
+        delete nullModeBlastTimersRef.current[optionId];
+      }
       setNullModePositions(prev => ({ ...prev, [optionId]: { x: 0, y: 0 } }));
       setNullModeClicks(prev => ({ ...prev, [optionId]: 0 }));
+      setNullModeScales(prev => ({ ...prev, [optionId]: 1 }));
       setNullModeBlasts(prev => ({ ...prev, [optionId]: false }));
     }
 
@@ -1007,7 +1082,7 @@ export default function App() {
       if (s.id === statementId) {
         return {
           ...s,
-          options: s.options.map(opt => opt.id === optionId ? { ...opt, ...updates } : opt)
+          options: s.options.map(opt => opt.id === optionId ? applySwitchRules(opt, updates) : opt)
         };
       }
       return s;
@@ -1133,9 +1208,9 @@ export default function App() {
 
   const createRipple = (x: number, y: number) => {
     playSoundWithMode('ripple');
-    const id = Date.now();
+    const id = ++sparkleIdRef.current;
     setSparkles(prev => [...prev, { id, x, y }]);
-    setTimeout(() => setSparkles(prev => prev.filter(s => s.id !== id)), 600);
+    setTimeout(() => setSparkles(prev => prev.filter(s => s.id !== id)), 400);
   };
 
   function handleOptionSelect(option: Option, e: React.MouseEvent) {
@@ -1159,23 +1234,25 @@ export default function App() {
     // Ensure we actually have a camoOption to reveal
     if (option.camoEnabled && activeOption.camoOption) {
       playSoundWithMode('click', { forceBuilder: true });
+      clearAllCamoTimers();
       setGlitchTargetId(option.id);
       setIsGlitching(true);
       
       // Phase 1: Start Glitch
-      // Phase 2: Swap text mid-glitch for smooth transition
-      setTimeout(() => {
+      // Phase 2: Swap text mid-glitch so exit (60ms) + enter (60ms) finishes inside the 220ms glitch
+      const swapTimer = setTimeout(() => {
         playSoundWithMode('camo', { forceBuilder: true });
         playSoundWithMode('bubble', { forceBuilder: true });
         // Only increment if we haven't reached the end (activeOption.camoOption existence check)
         setCamoStages(prev => ({ ...prev, [option.id]: (prev[option.id] || 0) + 1 }));
-      }, 70);
+      }, 75);
 
       // Phase 3: End Glitch
-      setTimeout(() => {
+      const endTimer = setTimeout(() => {
         setIsGlitching(false);
         setGlitchTargetId(null);
-      }, 200);
+      }, 220);
+      camoTimersRef.current.push(swapTimer, endTimer);
       return;
     }
     
@@ -1183,6 +1260,13 @@ export default function App() {
     // Let's redefine activeOption correctly if it wasn't done above
     const finalActiveOption = option.camoEnabled ? activeOption : option;
     
+    // Grow / Clone / Dizzy logic for wrong answers
+    if (!finalActiveOption.isCorrect && finalActiveOption.gimmick) {
+      playSoundWithMode(finalActiveOption.gimmick === 'dizzy' ? 'wrong' : 'pop');
+      setGimmickHits(prev => ({ ...prev, [option.id]: (prev[option.id] || 0) + 1 }));
+      return;
+    }
+
     // NULL logic for wrong answers
     if (!finalActiveOption.isCorrect && finalActiveOption.nullModeEnabled) {
       if (nullModeBlasts[option.id]) return;
@@ -1198,7 +1282,8 @@ export default function App() {
           setNullModePositions(prev => ({ ...prev, [option.id]: { x: 0, y: 0 } }));
           setNullModeScales(prev => ({ ...prev, [option.id]: 1 }));
           setNullModeBlasts(prev => ({ ...prev, [option.id]: false }));
-        }, 900);
+          setNullModeGen(prev => ({ ...prev, [option.id]: (prev[option.id] || 0) + 1 }));
+        }, 850);
         return;
       }
 
@@ -1487,12 +1572,23 @@ export default function App() {
                         {(statements ?? []).map((statement, index) => (
                           <SortableItem key={statement.id} id={statement.id}>
                             <Card className="scrapbook-card relative overflow-hidden" id={`statement-${statement.id}`}>
-                              <CardHeader className="pb-4 flex flex-row items-center justify-between space-y-0">
+                              <CardHeader className="pb-4 flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
                                 <div className="flex items-center gap-3">
                                   <span className="bg-primary/20 text-accent px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest">#{index + 1}</span>
                                   <CardTitle className="text-2xl font-heading font-extrabold text-text-dark">Statement</CardTitle>
                                 </div>
-                                 <div className="flex gap-2">
+                                 <div className="flex items-center gap-2">
+                                     <Button
+                                       type="button"
+                                       variant="outline"
+                                       size="sm"
+                                       onClick={() => setPreviewStatementId(statement.id)}
+                                       className="rounded-full h-9 px-3.5 gap-1.5 text-xs font-bold bg-[#fff0f4] border-[#d98ca3] text-[#a82d4d] hover:bg-[#ffe0e9]"
+                                       aria-label={`Preview statement ${index + 1} options`}
+                                     >
+                                       <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                                       <span>Preview</span>
+                                     </Button>
                                      <Button variant="ghost" size="icon" onClick={() => duplicateStatement(statement.id)} className="icon-action rounded-full"><Copy className="w-5 h-5" /></Button>
                                      <Button variant="ghost" size="icon" onClick={() => setStatementToDelete(statement.id)} className="icon-action rounded-full"><Trash2 className="w-5 h-5" /></Button>
                                  </div>
@@ -1519,14 +1615,23 @@ export default function App() {
                                       </div>
                                       <div className="flex flex-wrap items-center gap-4 text-xs font-bold uppercase tracking-wider">
                                         <div className="flex items-center gap-2">
-                                          <Switch checked={opt.isCorrect} onCheckedChange={(v) => updateOption(statement.id, opt.id, { isCorrect: v, nullModeEnabled: v ? false : opt.nullModeEnabled })} />
+                                          <Switch checked={opt.isCorrect} onCheckedChange={(v) => updateOption(statement.id, opt.id, { isCorrect: v, nullModeEnabled: v ? false : opt.nullModeEnabled, gimmick: v ? null : opt.gimmick })} />
                                           <span>{opt.isCorrect ? 'Correct' : 'Wrong'}</span>
                                         </div>
+                                        {!opt.isCorrect && ([['grow', 'Grow 🌱'], ['clone', 'Clone 👯'], ['dizzy', 'Dizzy 😵']] as const).map(([key, label]) => (
+                                          <div key={key} className="flex items-center gap-2">
+                                            <Switch
+                                              checked={opt.gimmick === key}
+                                              onCheckedChange={(v) => updateOption(statement.id, opt.id, v ? { gimmick: key, nullModeEnabled: false } : { gimmick: null })}
+                                            />
+                                            <span>{label}</span>
+                                          </div>
+                                        ))}
                                         {!opt.isCorrect && (
                                           <div className="flex items-center gap-2">
                                             <Switch 
                                               checked={!!opt.nullModeEnabled} 
-                                              onCheckedChange={(v) => updateOption(statement.id, opt.id, { nullModeEnabled: v })} 
+                                              onCheckedChange={(v) => updateOption(statement.id, opt.id, v ? { nullModeEnabled: true, gimmick: null } : { nullModeEnabled: false })} 
                                             />
                                             <span>Null 😏</span>
                                           </div>
@@ -1764,12 +1869,23 @@ export default function App() {
                             const displayedOpt = getOptionAtStage(opt, stage);
                             const pos = nullModePositions[opt.id] || { x: 0, y: 0 };
                             const isBlasting = nullModeBlasts[opt.id];
+                            const gen = nullModeGen[opt.id] || 0;
+                            const isOffset = displayedOpt.nullModeEnabled && (pos.x !== 0 || pos.y !== 0);
+                            const hits = gimmickHits[opt.id] || 0;
+                            const gimmick = displayedOpt.isCorrect ? null : displayedOpt.gimmick;
+                            const growTaps = currentStatement.options.reduce((n, o) => n + (o.gimmick === 'grow' ? gimmickHits[o.id] || 0 : 0), 0);
+                            const answer = currentStatement.options.find(o => o.isCorrect);
+                            const dizzy = gimmick === 'dizzy' && hits > 0;
+                            const shrunk = gimmick === 'grow' && hits >= 4;
 
                             return (
                               <motion.div
-                                key={opt.id}
+                                key={`${opt.id}-${gen}`}
+                                initial={gen > 0 ? { opacity: 0, scale: 0.8 } : false}
                                 onMouseEnter={displayedOpt.nullModeEnabled && !displayedOpt.isCorrect && !isBlasting ? () => handleNullModeMove(opt.id) : undefined}
                                 animate={{
+                                  opacity: 1,
+                                  scale: 1,
                                   x: displayedOpt.nullModeEnabled ? pos.x : 0,
                                   y: displayedOpt.nullModeEnabled ? pos.y : 0,
                                 }}
@@ -1780,7 +1896,7 @@ export default function App() {
                                   mass: 0.7,
                                 }}
                                 style={{ willChange: displayedOpt.nullModeEnabled ? 'transform' : undefined }}
-                                className="relative"
+                                className={cn("relative", isOffset ? "z-20" : "z-0")}
                               >
                                 <AnimatePresence>
                                   {isBlasting && (
@@ -1807,37 +1923,78 @@ export default function App() {
                                 </AnimatePresence>
                                 <motion.div
                                   animate={{
-                                    scale: isBlasting ? [1, 1.12, 0] : (nullModeScales[opt.id] || 1),
-                                    opacity: isBlasting ? [1, 1, 0] : 1,
+                                    scale: isBlasting
+                                      ? [1, 1.12, 0]
+                                      : gimmick === 'grow'
+                                        ? (shrunk ? 0 : Math.max(0.28, 1 - hits * 0.18))
+                                        : displayedOpt.isCorrect
+                                          ? 1 + Math.min(growTaps, 4) * 0.03
+                                          : (nullModeScales[opt.id] || 1),
+                                    opacity: isBlasting ? [1, 1, 0] : shrunk ? 0 : 1,
                                   }}
                                   transition={
                                     isBlasting
                                       ? { duration: 0.55, times: [0, 0.25, 1], ease: [0.22, 1, 0.36, 1] }
                                       : { type: "spring", stiffness: 320, damping: 22 }
                                   }
-                                  style={{ pointerEvents: isBlasting ? 'none' : 'auto' }}
+                                  style={{ pointerEvents: isBlasting || shrunk ? 'none' : 'auto' }}
                                 >
-                                  <Button 
-                                    onClick={(e) => handleOptionSelect(opt, e)} 
-                                    className={cn(
-                                      "option-btn group/opt relative w-full min-h-[60px] text-lg border border-secondary/20 transition-[box-shadow,background-color] hover:shadow-premium",
-                                      glitchTargetId === opt.id && isGlitching && "glitch-lite"
-                                    )}
+                                  {dizzy && (
+                                    <motion.p
+                                      initial={{ opacity: 0 }}
+                                      animate={{ opacity: 1 }}
+                                      transition={{ delay: 1.6 }}
+                                      className="absolute inset-0 flex items-center justify-center font-bold text-muted-foreground"
+                                    >
+                                      *sigh* I give up 😮‍💨
+                                    </motion.p>
+                                  )}
+                                  <motion.div
+                                    animate={dizzy
+                                      ? { rotate: [0, -12, 12, -10, 720, 740], y: [0, 0, 0, 0, 0, 160], opacity: [1, 1, 1, 1, 1, 0] }
+                                      : { rotate: 0, y: 0, opacity: 1 }}
+                                    transition={{ duration: dizzy ? 1.8 : 0.2 }}
+                                    style={{ pointerEvents: dizzy || shrunk ? 'none' : 'auto' }}
                                   >
-                                    <AnimatePresence mode="wait">
-                                      <motion.span
-                                        key={displayedOpt.text}
-                                        initial={{ opacity: 0, scale: 0.94 }}
-                                        animate={{ opacity: 1, scale: 1 }}
-                                        exit={{ opacity: 0, scale: 1.06 }}
-                                        transition={{ duration: 0.15, ease: "easeOut" }}
-                                        className="flex items-center justify-center gap-2 w-full h-full"
-                                      >
-                                        <span>{displayedOpt.text}</span>
-                                        <Sparkles className="w-4 h-4 text-primary opacity-0 group-hover/opt:opacity-70 transition-opacity shrink-0" aria-hidden="true" />
-                                      </motion.span>
-                                    </AnimatePresence>
-                                  </Button>
+                                    <Button 
+                                      onClick={(e) => handleOptionSelect(opt, e)} 
+                                      className={cn(
+                                        "option-btn group/opt relative w-full min-h-[60px] text-lg border border-secondary/20 transition-[box-shadow,background-color] hover:shadow-premium",
+                                        glitchTargetId === opt.id && isGlitching && "glitch-lite"
+                                      )}
+                                    >
+                                      <AnimatePresence mode="wait">
+                                        <motion.span
+                                          key={`${opt.id}-${stage}-${gimmick === 'clone' && hits > 0 ? 'sure' : 'orig'}`}
+                                          initial={{ opacity: 0, scale: 0.94 }}
+                                          animate={{ opacity: 1, scale: 1 }}
+                                          exit={{ opacity: 0, scale: 1.06 }}
+                                          transition={{ duration: 0.06, ease: "easeOut" }}
+                                          className="flex items-center justify-center gap-2 w-full h-full"
+                                        >
+                                          <span>{gimmick === 'clone' && hits > 0 ? 'Are you sure? 🥺' : displayedOpt.text}</span>
+                                          <Sparkles className="w-4 h-4 text-primary opacity-0 group-hover/opt:opacity-70 transition-opacity shrink-0" aria-hidden="true" />
+                                        </motion.span>
+                                      </AnimatePresence>
+                                    </Button>
+                                  </motion.div>
+                                  {gimmick === 'clone' && hits > 0 && answer && (
+                                    <div className="mt-2 flex flex-wrap justify-center gap-2">
+                                      {Array.from({ length: Math.min(hits * 3, 12) }, (_, i) => (
+                                        <motion.button
+                                          key={i}
+                                          type="button"
+                                          initial={{ scale: 0, rotate: -30 }}
+                                          animate={{ scale: 1, rotate: 0 }}
+                                          transition={{ type: 'spring', delay: (i % 3) * 0.08 }}
+                                          onClick={(e) => handleOptionSelect(answer, e)}
+                                          className="min-h-11 rounded-full bg-primary px-4 text-sm font-bold text-white shadow-soft"
+                                        >
+                                          {answer.text} 💖
+                                        </motion.button>
+                                      ))}
+                                    </div>
+                                  )}
                                 </motion.div>
                               </motion.div>
                             );
@@ -1895,6 +2052,16 @@ export default function App() {
         </DialogContent>
       </Dialog>
       
+      <EndingAnimationOverlay
+        type={endingAnimation.type}
+        active={activeEndingAnimRunning}
+        onComplete={() => {
+          setActiveEndingAnimRunning(false);
+          setEndingActive(true);
+          setCurrentStatementId('END');
+        }}
+      />
+
       <Suspense fallback={null}>
         {showEndingModal && (
           <EndingMessageDialog 
@@ -1912,18 +2079,6 @@ export default function App() {
             }} 
           />
         )}
-
-        {activeEndingAnimRunning && (
-          <EndingAnimationOverlay
-            type={endingAnimation.type}
-            active={activeEndingAnimRunning}
-            onComplete={() => {
-              setActiveEndingAnimRunning(false);
-              setEndingActive(true);
-              setCurrentStatementId('END');
-            }}
-          />
-        )}
         
         {showEntryDialog && (
           <EntryMessageDialog 
@@ -1934,6 +2089,18 @@ export default function App() {
               hasUserEdited.current = true; 
               setEntryMessage(e); 
             }} 
+          />
+        )}
+
+        {previewStatementId && (
+          <StatementPreviewDialog
+            open={!!previewStatementId}
+            onOpenChange={(v) => {
+              if (!v) setPreviewStatementId(null);
+            }}
+            statement={(statements ?? []).find((s) => s.id === previewStatementId) ?? null}
+            statements={statements ?? []}
+            endings={endings ?? []}
           />
         )}
       </Suspense>
